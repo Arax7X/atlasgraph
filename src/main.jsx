@@ -38,7 +38,7 @@ const portfolioProjects = [
   { name: "packet-scope", category: "Defensive security", stack: "Python / PCAP", release: "v0.1.0", url: "https://github.com/Arax7X/packet-scope" },
   { name: "log-sentinel", category: "Defensive security", stack: "Python / Linux Logs", release: "v0.1.0", url: "https://github.com/Arax7X/log-sentinel" },
   { name: "event-fuse", category: "Defensive security", stack: "Python / Correlation", release: "v0.1.0", url: "https://github.com/Arax7X/event-fuse" },
-  { name: "policy-lens", category: "Defensive security", stack: "Python / Authorization", url: "https://github.com/Arax7X/policy-lens" },
+  { name: "policy-lens", category: "Defensive security", stack: "Python / Authorization", release: "v0.1.0", url: "https://github.com/Arax7X/policy-lens" },
 ];
 
 function kindClass(kind) {
