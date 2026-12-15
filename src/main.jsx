@@ -23,6 +23,17 @@ const relations = [
   ["orders", "mail", "publishes"],
 ];
 
+const portfolioProjects = [
+  { name: "atlasbase", category: "Developer infrastructure", stack: "Rust", url: "https://github.com/Arax7X/atlasbase" },
+  { name: "spreadwatch", category: "Developer infrastructure", stack: "Rust", url: "https://github.com/Arax7X/spreadwatch" },
+  { name: "relaykit", category: "Developer infrastructure", stack: "Rust", url: "https://github.com/Arax7X/relaykit" },
+  { name: "mailhook", category: "Developer infrastructure", stack: "Rust", url: "https://github.com/Arax7X/mailhook" },
+  { name: "atlasgraph", category: "Interfaces", stack: "React", url: "https://github.com/Arax7X/atlasgraph" },
+  { name: "atlas-chat", category: "Interfaces", stack: "Next.js", url: "https://github.com/Arax7X/atlas-chat" },
+  { name: "atlas-splits", category: "Interfaces", stack: "Next.js / Python", url: "https://github.com/Arax7X/atlas-splits" },
+  { name: "atlaspackages", category: "System tools", stack: "Bash / Arch", url: "https://github.com/Arax7X/atlaspackages" },
+];
+
 function kindClass(kind) {
   return `node node-${kind}`;
 }
@@ -30,6 +41,7 @@ function kindClass(kind) {
 function App() {
   const [selected, setSelected] = useState("gateway");
   const [family, setFamily] = useState("all");
+  const [view, setView] = useState("overview");
   const selectedNode = modules.find((module) => module.id === selected);
   const edges = useMemo(() => {
     if (family === "all") return relations;
@@ -49,9 +61,9 @@ function App() {
         </div>
 
         <nav>
-          <button className="nav-active">Overview</button>
-          <button>Modules</button>
-          <button>Relations</button>
+          <button className={view === "overview" ? "nav-active" : ""} onClick={() => setView("overview")}>Overview</button>
+          <button className={view === "modules" ? "nav-active" : ""} onClick={() => setView("modules")}>Modules</button>
+          <button className={view === "portfolio" ? "nav-active" : ""} onClick={() => setView("portfolio")}>Portfolio</button>
         </nav>
 
         <section className="filters">
@@ -73,8 +85,8 @@ function App() {
       <section className="workspace">
         <header>
           <div>
-            <p>Architecture / Atlas Commerce</p>
-            <h1>System overview</h1>
+            <p>{view === "portfolio" ? "Portfolio / Published projects" : "Architecture / Atlas Commerce"}</p>
+            <h1>{view === "portfolio" ? "Project showcase" : "System overview"}</h1>
           </div>
           <div className="actions">
             <button className="icon-button" aria-label="Zoom out">−</button>
@@ -83,7 +95,22 @@ function App() {
           </div>
         </header>
 
-        <div className="canvas">
+        <div className={view === "portfolio" ? "canvas portfolio-canvas" : "canvas"}>
+          {view === "portfolio" ? (
+            <section className="project-grid">
+              {portfolioProjects.map((project) => (
+                <a className="project-card" href={project.url} target="_blank" rel="noreferrer" key={project.name}>
+                  <div className="project-card-top">
+                    <span className="project-dot" />
+                    <strong>{project.name}</strong>
+                  </div>
+                  <p>{project.category}</p>
+                  <span className="project-stack">{project.stack}</span>
+                </a>
+              ))}
+            </section>
+          ) : (
+            <>
           <svg viewBox="0 0 720 520" role="img" aria-label="Architecture relationship graph">
             <defs>
               <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -127,6 +154,8 @@ function App() {
               <div><dt>Status</dt><dd><span className="status">Healthy</span></dd></div>
             </dl>
           </section>
+            </>
+          )}
         </div>
       </section>
     </main>
