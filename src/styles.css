@@ -62,6 +62,9 @@ header h1 { margin: 0; font-size: 21px; }
 .status { color: #72d4a9; }
 
 .portfolio-canvas { padding: 28px; overflow: auto; }
+.project-toolbar { display: flex; flex-wrap: wrap; gap: 8px; width: min(920px, 100%); margin-bottom: 14px; }
+.project-toolbar button { border: 1px solid #26384d; border-radius: 999px; color: #91a3b6; background: #0d1a29; padding: 7px 11px; cursor: pointer; }
+.project-toolbar button.active { border-color: #61d6a8; color: #092017; background: #61d6a8; }
 .project-grid { width: min(920px, 100%); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .project-card { min-height: 150px; border: 1px solid #26384d; border-radius: 11px; background: #0d1a29; color: #dce6f2; padding: 16px; text-decoration: none; transition: border-color .16s, transform .16s, background .16s; }
 .project-card:hover { border-color: #61d6a8; background: #102135; transform: translateY(-2px); }
