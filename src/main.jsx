@@ -36,6 +36,7 @@ const portfolioProjects = [
   { name: "repo-shield", category: "Defensive security", stack: "Python / Supply chain", url: "https://github.com/Arax7X/repo-shield" },
   { name: "proc-lens", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/proc-lens" },
   { name: "packet-scope", category: "Defensive security", stack: "Python / PCAP", url: "https://github.com/Arax7X/packet-scope" },
+  { name: "log-sentinel", category: "Defensive security", stack: "Python / Linux Logs", url: "https://github.com/Arax7X/log-sentinel" },
 ];
 
 function kindClass(kind) {
