@@ -72,3 +72,4 @@ header h1 { margin: 0; font-size: 21px; }
 .project-dot { width: 9px; height: 9px; border-radius: 50%; background: #61d6a8; }
 .project-card p { color: #8194a8; font-size: 12px; margin: 24px 0 12px; }
 .project-stack { display: inline-block; border-radius: 10px; color: #b8c7d7; background: #18283a; padding: 5px 8px; font-size: 11px; }
+.project-release { display: inline-block; border: 1px solid #2b8a62; border-radius: 10px; color: #72d4a9; margin-left: 6px; padding: 4px 8px; font-size: 10px; }

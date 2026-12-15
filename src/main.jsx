@@ -32,12 +32,12 @@ const portfolioProjects = [
   { name: "atlas-chat", category: "Interfaces", stack: "Next.js", url: "https://github.com/Arax7X/atlas-chat" },
   { name: "atlas-splits", category: "Interfaces", stack: "Next.js / Python", url: "https://github.com/Arax7X/atlas-splits" },
   { name: "atlaspackages", category: "System tools", stack: "Bash / Arch", url: "https://github.com/Arax7X/atlaspackages" },
-  { name: "sentinel-kit", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/sentinel-kit" },
-  { name: "repo-shield", category: "Defensive security", stack: "Python / Supply chain", url: "https://github.com/Arax7X/repo-shield" },
-  { name: "proc-lens", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/proc-lens" },
-  { name: "packet-scope", category: "Defensive security", stack: "Python / PCAP", url: "https://github.com/Arax7X/packet-scope" },
-  { name: "log-sentinel", category: "Defensive security", stack: "Python / Linux Logs", url: "https://github.com/Arax7X/log-sentinel" },
-  { name: "event-fuse", category: "Defensive security", stack: "Python / Correlation", url: "https://github.com/Arax7X/event-fuse" },
+  { name: "sentinel-kit", category: "Defensive security", stack: "Rust / Linux", release: "v0.1.0", url: "https://github.com/Arax7X/sentinel-kit" },
+  { name: "repo-shield", category: "Defensive security", stack: "Python / Supply chain", release: "v0.1.0", url: "https://github.com/Arax7X/repo-shield" },
+  { name: "proc-lens", category: "Defensive security", stack: "Rust / Linux", release: "v0.1.0", url: "https://github.com/Arax7X/proc-lens" },
+  { name: "packet-scope", category: "Defensive security", stack: "Python / PCAP", release: "v0.1.0", url: "https://github.com/Arax7X/packet-scope" },
+  { name: "log-sentinel", category: "Defensive security", stack: "Python / Linux Logs", release: "v0.1.0", url: "https://github.com/Arax7X/log-sentinel" },
+  { name: "event-fuse", category: "Defensive security", stack: "Python / Correlation", release: "v0.1.0", url: "https://github.com/Arax7X/event-fuse" },
 ];
 
 function kindClass(kind) {
@@ -128,6 +128,7 @@ function App() {
                   </div>
                   <p>{project.category}</p>
                   <span className="project-stack">{project.stack}</span>
+                  {project.release && <span className="project-release">{project.release}</span>}
                 </a>
               ))}
               </section>
