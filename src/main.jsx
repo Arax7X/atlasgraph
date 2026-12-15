@@ -40,7 +40,7 @@ const portfolioProjects = [
   { name: "event-fuse", category: "Defensive security", stack: "Python / Correlation", release: "v0.1.0", url: "https://github.com/Arax7X/event-fuse" },
   { name: "policy-lens", category: "Defensive security", stack: "Python / Authorization", release: "v0.1.0", url: "https://github.com/Arax7X/policy-lens" },
   { name: "container-lens", category: "Defensive security", stack: "Python / Containers", release: "v0.1.0", url: "https://github.com/Arax7X/container-lens" },
-  { name: "kube-lens", category: "Defensive security", stack: "Python / Kubernetes", url: "https://github.com/Arax7X/kube-lens" },
+  { name: "kube-lens", category: "Defensive security", stack: "Python / Kubernetes", release: "v0.1.0", url: "https://github.com/Arax7X/kube-lens" },
 ];
 
 function kindClass(kind) {
