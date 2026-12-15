@@ -34,6 +34,7 @@ const portfolioProjects = [
   { name: "atlaspackages", category: "System tools", stack: "Bash / Arch", url: "https://github.com/Arax7X/atlaspackages" },
   { name: "sentinel-kit", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/sentinel-kit" },
   { name: "repo-shield", category: "Defensive security", stack: "Python / Supply chain", url: "https://github.com/Arax7X/repo-shield" },
+  { name: "proc-lens", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/proc-lens" },
 ];
 
 function kindClass(kind) {
