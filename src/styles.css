@@ -60,3 +60,12 @@ header h1 { margin: 0; font-size: 21px; }
 .inspector dt { color: #8193a7; }
 .inspector dd { margin: 0; }
 .status { color: #72d4a9; }
+
+.portfolio-canvas { padding: 28px; overflow: auto; }
+.project-grid { width: min(920px, 100%); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.project-card { min-height: 150px; border: 1px solid #26384d; border-radius: 11px; background: #0d1a29; color: #dce6f2; padding: 16px; text-decoration: none; transition: border-color .16s, transform .16s, background .16s; }
+.project-card:hover { border-color: #61d6a8; background: #102135; transform: translateY(-2px); }
+.project-card-top { display: flex; align-items: center; gap: 9px; }
+.project-dot { width: 9px; height: 9px; border-radius: 50%; background: #61d6a8; }
+.project-card p { color: #8194a8; font-size: 12px; margin: 24px 0 12px; }
+.project-stack { display: inline-block; border-radius: 10px; color: #b8c7d7; background: #18283a; padding: 5px 8px; font-size: 11px; }
