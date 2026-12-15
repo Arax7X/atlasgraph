@@ -32,6 +32,8 @@ const portfolioProjects = [
   { name: "atlas-chat", category: "Interfaces", stack: "Next.js", url: "https://github.com/Arax7X/atlas-chat" },
   { name: "atlas-splits", category: "Interfaces", stack: "Next.js / Python", url: "https://github.com/Arax7X/atlas-splits" },
   { name: "atlaspackages", category: "System tools", stack: "Bash / Arch", url: "https://github.com/Arax7X/atlaspackages" },
+  { name: "sentinel-kit", category: "Defensive security", stack: "Rust / Linux", url: "https://github.com/Arax7X/sentinel-kit" },
+  { name: "repo-shield", category: "Defensive security", stack: "Python / Supply chain", url: "https://github.com/Arax7X/repo-shield" },
 ];
 
 function kindClass(kind) {
