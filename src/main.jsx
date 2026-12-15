@@ -47,12 +47,16 @@ function App() {
   const [selected, setSelected] = useState("gateway");
   const [family, setFamily] = useState("all");
   const [view, setView] = useState("overview");
+  const [projectCategory, setProjectCategory] = useState("All");
   const selectedNode = modules.find((module) => module.id === selected);
   const edges = useMemo(() => {
     if (family === "all") return relations;
     if (family === "runtime") return relations.filter((relation) => ["authenticate", "queries", "commands", "reads/writes", "publishes"].includes(relation[2]));
     return relations;
   }, [family]);
+  const visibleProjects = projectCategory === "All"
+    ? portfolioProjects
+    : portfolioProjects.filter((project) => project.category === projectCategory);
 
   return (
     <main>
@@ -102,8 +106,20 @@ function App() {
 
         <div className={view === "portfolio" ? "canvas portfolio-canvas" : "canvas"}>
           {view === "portfolio" ? (
-            <section className="project-grid">
-              {portfolioProjects.map((project) => (
+            <>
+              <section className="project-toolbar">
+                {["All", "Defensive security", "Developer infrastructure", "Interfaces", "System tools"].map((category) => (
+                  <button
+                    key={category}
+                    className={projectCategory === category ? "active" : ""}
+                    onClick={() => setProjectCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </section>
+              <section className="project-grid">
+              {visibleProjects.map((project) => (
                 <a className="project-card" href={project.url} target="_blank" rel="noreferrer" key={project.name}>
                   <div className="project-card-top">
                     <span className="project-dot" />
@@ -113,7 +129,8 @@ function App() {
                   <span className="project-stack">{project.stack}</span>
                 </a>
               ))}
-            </section>
+              </section>
+            </>
           ) : (
             <>
           <svg viewBox="0 0 720 520" role="img" aria-label="Architecture relationship graph">
