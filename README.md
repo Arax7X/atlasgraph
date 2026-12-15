@@ -1,6 +1,5 @@
 # AtlasGraph
 
-![Web CI](https://github.com/Arax7X/atlasgraph/actions/workflows/node.yml/badge.svg)
 
 AtlasGraph is an original architecture-visualization interface for exploring modules, dependencies, and system relationships.
 
