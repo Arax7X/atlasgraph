@@ -146,7 +146,7 @@ describe("fileNameFor", () => {
 describe("examples", () => {
   it("examples/blog.json is a valid graph", async () => {
     const { readFileSync } = await import("node:fs");
-    const g = parseGraph(readFileSync(new URL("../examples/blog.json", import.meta.url), "utf8"));
+    const g = parseGraph(readFileSync("examples/blog.json", "utf8"));
     expect(g.modules).toHaveLength(5);
     expect(g.relations).toHaveLength(5);
   });
