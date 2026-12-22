@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "../src/App.jsx";
+import { fallbackProjects, sampleGraph } from "./fixtures.js";
+
+afterEach(cleanup);
+
+const offline = async () => ({ projects: fallbackProjects, live: false });
+const setup = (props = {}) => {
+  const user = userEvent.setup();
+  const utils = render(<App portfolioLoader={offline} {...props} />);
+  return { user, ...utils };
+};
+const graph = () => screen.getByRole("group", { name: /architecture graph/ });
+const details = () => screen.getByRole("region", { name: "Module details" });
+
+describe("App", () => {
+  it("draws every module and relation of the sample graph", () => {
+    setup();
+    for (const m of sampleGraph.modules) expect(within(graph()).getByRole("button", { name: new RegExp(m.label) })).toBeTruthy();
+    expect(screen.getAllByTestId("edge")).toHaveLength(sampleGraph.relations.length);
+  });
+
+  it("shows the selected module's connections and follows them", async () => {
+    const { user } = setup();
+    await user.click(within(graph()).getByRole("button", { name: /^Orders/ }));
+    expect(within(details()).getByRole("heading").textContent).toBe("Orders");
+    expect(within(details()).getByText("Outgoing").nextSibling.textContent).toBe("2");
+    await user.click(within(details()).getByRole("button", { name: /Mailhook/ }));
+    expect(within(details()).getByRole("heading").textContent).toBe("Mailhook");
+  });
+
+  it("selects a module with the keyboard", async () => {
+    const { user } = setup();
+    within(graph()).getByRole("button", { name: /^Redis/ }).focus();
+    await user.keyboard("{Enter}");
+    expect(within(details()).getByRole("heading").textContent).toBe("Redis");
+  });
+
+  it("closes the details panel and reopens it on the next selection", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Close details" }));
+    expect(screen.queryByRole("region", { name: "Module details" })).toBeNull();
+    await user.click(within(graph()).getByRole("button", { name: /^Catalog/ }));
+    expect(within(details()).getByRole("heading").textContent).toBe("Catalog");
+  });
+
+  it("filters relations by type", async () => {
+    const { user } = setup();
+    await user.selectOptions(screen.getByLabelText("Relations"), "event");
+    expect(screen.getAllByTestId("edge")).toHaveLength(1);
+    await user.selectOptions(screen.getByLabelText("Relations"), "data");
+    expect(screen.getAllByTestId("edge")).toHaveLength(4);
+  });
+
+  it("zooms in and out within limits", async () => {
+    const { user } = setup();
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    for (let i = 0; i < 6; i++) await user.click(zoomIn);
+    expect(screen.getByText("200%")).toBeTruthy();
+    expect(zoomIn.disabled).toBe(true);
+    expect(graph().getAttribute("viewBox")).toBe("180 130 360 260");
+    await user.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(screen.getByText("175%")).toBeTruthy();
+  });
+
+  it("exports the visible graph as an SVG file", async () => {
+    const created = [];
+    URL.createObjectURL = vi.fn((blob) => { created.push(blob); return "blob:x"; });
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () { this.dataset.clicked = this.download; });
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Export SVG" }));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(created[0].type).toBe("image/svg+xml");
+    const text = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsText(created[0]); });
+    expect(text).toContain("Postgres");
+    expect(click.mock.contexts[0].download).toBe("atlas-commerce.svg");
+    click.mockRestore();
+  });
+
+  it("imports a graph from a JSON file", async () => {
+    const { user } = setup();
+    const file = new File([JSON.stringify({
+      name: "Blog",
+      modules: [{ id: "web", label: "Web app", kind: "boundary", x: 40, y: 40 }, { id: "db", label: "SQLite", kind: "store", x: 320, y: 40 }],
+      relations: [["web", "db", "reads", "data"]],
+    })], "blog.json", { type: "application/json" });
+    await user.upload(screen.getByTestId("file-input"), file);
+    expect(await screen.findByText(/Loaded Blog: 2 modules, 1 relations/)).toBeTruthy();
+    expect(within(graph()).getByRole("button", { name: /SQLite/ })).toBeTruthy();
+    expect(screen.getByText("Architecture / Blog")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Load sample" }));
+    expect(within(graph()).getByRole("button", { name: /Postgres/ })).toBeTruthy();
+  });
+
+  it("explains why a bad file can't be imported", async () => {
+    const { user } = setup();
+    const file = new File([JSON.stringify({ modules: [{ id: "a" }] })], "bad.json", { type: "application/json" });
+    await user.upload(screen.getByTestId("file-input"), file);
+    expect(await screen.findByText(/Couldn't load bad.json: Module 1 needs numeric "x" and "y"/)).toBeTruthy();
+    expect(within(graph()).getByRole("button", { name: /Postgres/ })).toBeTruthy();
+  });
+
+  it("lists modules in a table and opens one on the graph", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Modules" }));
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(sampleGraph.modules.length + 1);
+    await user.click(screen.getByRole("button", { name: "Postgres" }));
+    expect(within(details()).getByRole("heading").textContent).toBe("Postgres");
+  });
+
+  it("shows the portfolio and filters it by category", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Portfolio" }));
+    expect(screen.getAllByRole("link")).toHaveLength(fallbackProjects.length);
+    expect(screen.getByText("Showing the offline project list.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Defensive security" }));
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("sentinel-kit")]);
+  });
+
+  it("uses the live portfolio when it loads", async () => {
+    const live = async () => ({ projects: [{ name: "live-one", category: "Interfaces", stack: ["X"], url: "https://github.com/Arax7X/live-one" }], live: true });
+    const { user } = setup({ portfolioLoader: live });
+    await user.click(screen.getByRole("button", { name: "Portfolio" }));
+    expect(await screen.findByText("live-one")).toBeTruthy();
+    expect(screen.queryByText("Showing the offline project list.")).toBeNull();
+  });
+});

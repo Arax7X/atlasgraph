@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import {
+  CANVAS,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  canvasFor,
+  clampZoom,
+  connectionsOf,
+  edgeGeometry,
+  fileNameFor,
+  parseGraph,
+  relationsFor,
+  sampleGraph,
+  toStandaloneSvg,
+  viewBoxFor,
+} from "../src/graph.js";
+
+describe("relationsFor", () => {
+  it("returns every relation for 'all'", () => {
+    expect(relationsFor(sampleGraph, "all")).toHaveLength(8);
+  });
+  it("filters by relation type", () => {
+    expect(relationsFor(sampleGraph, "request").map((r) => r.label)).toEqual(["authenticate", "queries", "commands"]);
+    expect(relationsFor(sampleGraph, "event")).toEqual([{ from: "orders", to: "mail", label: "publishes", type: "event" }]);
+    expect(relationsFor(sampleGraph, "data")).toHaveLength(4);
+  });
+});
+
+describe("connectionsOf", () => {
+  it("splits relations into incoming and outgoing", () => {
+    const { incoming, outgoing } = connectionsOf(sampleGraph, "orders");
+    expect(incoming.map((r) => r.other.id)).toEqual(["gateway"]);
+    expect(outgoing.map((r) => r.other.id)).toEqual(["database", "mail"]);
+  });
+  it("counts every relation into the database", () => {
+    expect(connectionsOf(sampleGraph, "database").incoming).toHaveLength(3);
+  });
+});
+
+describe("edgeGeometry", () => {
+  const a = { x: 0, y: 0 };
+  it("connects facing sides when the target is to the right", () => {
+    const g = edgeGeometry(a, { x: 300, y: 0 });
+    expect(g.start).toEqual({ x: NODE_WIDTH, y: NODE_HEIGHT / 2 });
+    expect(g.end.x).toBeLessThan(300);
+    expect(g.d.startsWith(`M ${NODE_WIDTH} ${NODE_HEIGHT / 2}`)).toBe(true);
+  });
+  it("connects facing sides when the target is to the left", () => {
+    const g = edgeGeometry({ x: 300, y: 0 }, a);
+    expect(g.start.x).toBe(300);
+    expect(g.end.x).toBeGreaterThan(NODE_WIDTH);
+  });
+  it("goes vertically when the target is below", () => {
+    const g = edgeGeometry(a, { x: 0, y: 300 });
+    expect(g.start).toEqual({ x: NODE_WIDTH / 2, y: NODE_HEIGHT });
+    expect(g.end.y).toBeLessThan(300);
+  });
+});
+
+describe("zoom", () => {
+  it("clamps between 50% and 200%", () => {
+    expect(clampZoom(0.1)).toBe(0.5);
+    expect(clampZoom(5)).toBe(2);
+    expect(clampZoom(1.25)).toBe(1.25);
+  });
+  it("keeps the centre fixed", () => {
+    expect(viewBoxFor(1)).toBe(`0 0 ${CANVAS.width} ${CANVAS.height}`);
+    expect(viewBoxFor(2)).toBe("180 130 360 260");
+    expect(viewBoxFor(0.5)).toBe("-360 -260 1440 1040");
+  });
+});
+
+describe("canvasFor", () => {
+  it("never shrinks below the default canvas", () => {
+    expect(canvasFor(sampleGraph)).toEqual(CANVAS);
+  });
+  it("grows to fit far-away modules", () => {
+    const g = { modules: [{ x: 1000, y: 900 }] };
+    expect(canvasFor(g)).toEqual({ width: 1000 + NODE_WIDTH + 40, height: 900 + NODE_HEIGHT + 40 });
+  });
+});
+
+describe("parseGraph", () => {
+  const valid = {
+    name: "Shop",
+    modules: [
+      { id: "web", label: "Web", kind: "boundary", x: 0, y: 0 },
+      { id: "db", kind: "store", x: 300, y: 0 },
+    ],
+    relations: [["web", "db", "reads", "data"]],
+  };
+
+  it("accepts a valid graph and fills defaults", () => {
+    const g = parseGraph(JSON.stringify(valid));
+    expect(g.name).toBe("Shop");
+    expect(g.modules[1]).toEqual({ id: "db", label: "db", kind: "store", x: 300, y: 0, detail: "" });
+    expect(g.relations).toEqual([{ from: "web", to: "db", label: "reads", type: "data" }]);
+  });
+
+  it("accepts relations written as objects and defaults the type", () => {
+    const g = parseGraph({ ...valid, relations: [{ from: "web", to: "db" }] });
+    expect(g.relations[0]).toEqual({ from: "web", to: "db", label: "", type: "request" });
+  });
+
+  it.each([
+    ["not json", "{", /valid JSON/],
+    ["no modules", { modules: [] }, /non-empty/],
+    ["duplicate ids", { modules: [{ id: "a", x: 0, y: 0 }, { id: "a", x: 1, y: 1 }] }, /used twice/],
+    ["bad kind", { modules: [{ id: "a", kind: "lambda", x: 0, y: 0 }] }, /kind "lambda"/],
+    ["missing position", { modules: [{ id: "a" }] }, /numeric "x" and "y"/],
+    ["unknown target", { ...valid, relations: [["web", "nope"]] }, /unknown module "nope"/],
+    ["self loop", { ...valid, relations: [["web", "web"]] }, /to itself/],
+    ["bad relation type", { ...valid, relations: [["web", "db", "x", "rpc"]] }, /type "rpc"/],
+  ])("rejects %s", (_, input, message) => {
+    expect(() => parseGraph(typeof input === "string" ? input : JSON.stringify(input))).toThrow(message);
+  });
+});
+
+describe("toStandaloneSvg", () => {
+  it("draws every module and the chosen relations", () => {
+    const svg = toStandaloneSvg(sampleGraph, relationsFor(sampleGraph, "event"));
+    expect(svg.startsWith("<svg xmlns=\"http://www.w3.org/2000/svg\"")).toBe(true);
+    expect(svg.match(/<rect x=/g)).toHaveLength(sampleGraph.modules.length);
+    expect(svg.match(/marker-end/g)).toHaveLength(1);
+    expect(svg).toContain(">publishes<");
+  });
+  it("escapes text so labels can't inject markup", () => {
+    const g = parseGraph({ name: "<x>", modules: [{ id: "a", label: "<script>alert(1)</script>", x: 0, y: 0 }] });
+    const svg = toStandaloneSvg(g);
+    expect(svg).not.toContain("<script>");
+    expect(svg).toContain("&lt;script&gt;");
+  });
+  it("is well-formed XML", () => {
+    const doc = new DOMParser().parseFromString(toStandaloneSvg(sampleGraph), "image/svg+xml");
+    expect(doc.querySelector("parsererror")).toBeNull();
+  });
+});
+
+describe("fileNameFor", () => {
+  it("makes a safe file name", () => {
+    expect(fileNameFor("Atlas Commerce")).toBe("atlas-commerce.svg");
+    expect(fileNameFor("!!!")).toBe("graph.svg");
+  });
+});
+
+describe("examples", () => {
+  it("examples/blog.json is a valid graph", async () => {
+    const { readFileSync } = await import("node:fs");
+    const g = parseGraph(readFileSync(new URL("../examples/blog.json", import.meta.url), "utf8"));
+    expect(g.modules).toHaveLength(5);
+    expect(g.relations).toHaveLength(5);
+  });
+});
