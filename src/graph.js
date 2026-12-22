@@ -1,0 +1,187 @@
+// Pure graph logic: data model, validation, layout geometry and SVG export.
+
+export const KINDS = ["boundary", "service", "store", "external"];
+
+export const RELATION_TYPES = {
+  request: "Requests",
+  data: "Data access",
+  event: "Events",
+};
+
+export const NODE_WIDTH = 160;
+export const NODE_HEIGHT = 68;
+export const CANVAS = { width: 720, height: 520 };
+
+export const KIND_COLORS = {
+  boundary: { fill: "#111c30", dot: "#79a7ff" },
+  service: { fill: "#10251f", dot: "#61d6a8" },
+  store: { fill: "#211a31", dot: "#c89bf5" },
+  external: { fill: "#2a2317", dot: "#f2bd62" },
+};
+
+export const sampleGraph = {
+  name: "Atlas Commerce",
+  modules: [
+    { id: "gateway", label: "API Gateway", kind: "boundary", x: 40, y: 210, detail: "HTTP entry point" },
+    { id: "auth", label: "Authentication", kind: "service", x: 280, y: 70, detail: "Identity and sessions" },
+    { id: "catalog", label: "Catalog", kind: "service", x: 280, y: 210, detail: "Domain entities" },
+    { id: "orders", label: "Orders", kind: "service", x: 280, y: 350, detail: "Transactions" },
+    { id: "cache", label: "Redis", kind: "store", x: 520, y: 70, detail: "Session cache" },
+    { id: "database", label: "Postgres", kind: "store", x: 520, y: 210, detail: "System of record" },
+    { id: "mail", label: "Mailhook", kind: "external", x: 520, y: 350, detail: "Email delivery" },
+  ],
+  relations: [
+    { from: "gateway", to: "auth", label: "authenticate", type: "request" },
+    { from: "gateway", to: "catalog", label: "queries", type: "request" },
+    { from: "gateway", to: "orders", label: "commands", type: "request" },
+    { from: "auth", to: "cache", label: "reads/writes", type: "data" },
+    { from: "auth", to: "database", label: "persists", type: "data" },
+    { from: "catalog", to: "database", label: "reads/writes", type: "data" },
+    { from: "orders", to: "database", label: "reads/writes", type: "data" },
+    { from: "orders", to: "mail", label: "publishes", type: "event" },
+  ],
+};
+
+export function relationsFor(graph, type = "all") {
+  if (type === "all") return graph.relations;
+  return graph.relations.filter((r) => r.type === type);
+}
+
+export function connectionsOf(graph, id) {
+  const byId = new Map(graph.modules.map((m) => [m.id, m]));
+  const incoming = graph.relations.filter((r) => r.to === id).map((r) => ({ ...r, other: byId.get(r.from) }));
+  const outgoing = graph.relations.filter((r) => r.from === id).map((r) => ({ ...r, other: byId.get(r.to) }));
+  return { incoming, outgoing };
+}
+
+// Picks the facing sides of two nodes and returns a smooth curve between them.
+export function edgeGeometry(source, target) {
+  const sc = { x: source.x + NODE_WIDTH / 2, y: source.y + NODE_HEIGHT / 2 };
+  const tc = { x: target.x + NODE_WIDTH / 2, y: target.y + NODE_HEIGHT / 2 };
+  const dx = tc.x - sc.x;
+  const dy = tc.y - sc.y;
+  let start, end, d;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const dir = Math.sign(dx) || 1;
+    start = { x: sc.x + (dir * NODE_WIDTH) / 2, y: sc.y };
+    end = { x: tc.x - (dir * NODE_WIDTH) / 2 - dir * 8, y: tc.y };
+    const mx = (start.x + end.x) / 2;
+    d = `M ${start.x} ${start.y} C ${mx} ${start.y}, ${mx} ${end.y}, ${end.x} ${end.y}`;
+  } else {
+    const dir = Math.sign(dy) || 1;
+    start = { x: sc.x, y: sc.y + (dir * NODE_HEIGHT) / 2 };
+    end = { x: tc.x, y: tc.y - (dir * NODE_HEIGHT) / 2 - dir * 8 };
+    const my = (start.y + end.y) / 2;
+    d = `M ${start.x} ${start.y} C ${start.x} ${my}, ${end.x} ${my}, ${end.x} ${end.y}`;
+  }
+  return { d, start, end, label: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 8 } };
+}
+
+export const ZOOM_MIN = 0.5;
+export const ZOOM_MAX = 2;
+
+export function clampZoom(zoom) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 100) / 100));
+}
+
+// Zooms around the centre of the canvas.
+export function viewBoxFor(zoom, canvas = CANVAS) {
+  const w = canvas.width / zoom;
+  const h = canvas.height / zoom;
+  const x = (canvas.width - w) / 2;
+  const y = (canvas.height - h) / 2;
+  return [x, y, w, h].map((n) => Math.round(n * 100) / 100).join(" ");
+}
+
+// Canvas size that fits every node, never smaller than the default.
+export function canvasFor(graph) {
+  const right = Math.max(...graph.modules.map((m) => m.x + NODE_WIDTH)) + 40;
+  const bottom = Math.max(...graph.modules.map((m) => m.y + NODE_HEIGHT)) + 40;
+  return { width: Math.max(CANVAS.width, right), height: Math.max(CANVAS.height, bottom) };
+}
+
+// Validates a graph loaded from JSON. Throws an Error with a readable message.
+export function parseGraph(input) {
+  let data = input;
+  if (typeof input === "string") {
+    try {
+      data = JSON.parse(input);
+    } catch {
+      throw new Error("The file isn't valid JSON.");
+    }
+  }
+  if (!data || typeof data !== "object") throw new Error("Expected an object with modules and relations.");
+  if (!Array.isArray(data.modules) || data.modules.length === 0) throw new Error("\"modules\" must be a non-empty list.");
+  if (data.modules.length > 200) throw new Error("A graph can have at most 200 modules.");
+
+  const ids = new Set();
+  const modules = data.modules.map((m, i) => {
+    const where = `Module ${i + 1}`;
+    if (!m || typeof m.id !== "string" || !m.id.trim()) throw new Error(`${where} needs an "id".`);
+    if (ids.has(m.id)) throw new Error(`Module id "${m.id}" is used twice.`);
+    ids.add(m.id);
+    const kind = m.kind ?? "service";
+    if (!KINDS.includes(kind)) throw new Error(`${where} has kind "${kind}"; use one of ${KINDS.join(", ")}.`);
+    if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) throw new Error(`${where} needs numeric "x" and "y".`);
+    return {
+      id: m.id,
+      label: String(m.label ?? m.id),
+      kind,
+      x: m.x,
+      y: m.y,
+      detail: String(m.detail ?? ""),
+    };
+  });
+
+  const relations = (data.relations ?? []).map((r, i) => {
+    const rel = Array.isArray(r) ? { from: r[0], to: r[1], label: r[2], type: r[3] } : r;
+    const where = `Relation ${i + 1}`;
+    if (!ids.has(rel?.from)) throw new Error(`${where} starts at unknown module "${rel?.from}".`);
+    if (!ids.has(rel?.to)) throw new Error(`${where} ends at unknown module "${rel?.to}".`);
+    if (rel.from === rel.to) throw new Error(`${where} connects "${rel.from}" to itself.`);
+    const type = rel.type ?? "request";
+    if (!(type in RELATION_TYPES)) throw new Error(`${where} has type "${type}"; use one of ${Object.keys(RELATION_TYPES).join(", ")}.`);
+    return { from: rel.from, to: rel.to, label: String(rel.label ?? ""), type };
+  });
+
+  return { name: String(data.name ?? "Imported graph"), modules, relations };
+}
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// A self-contained SVG file (no external CSS) of the graph with the given relations.
+export function toStandaloneSvg(graph, relations = graph.relations) {
+  const { width, height } = canvasFor(graph);
+  const byId = new Map(graph.modules.map((m) => [m.id, m]));
+  const font = "font-family=\"Inter, -apple-system, Segoe UI, sans-serif\"";
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(graph.name)}">`,
+    `<title>${esc(graph.name)}</title>`,
+    `<rect width="100%" height="100%" fill="#091422"/>`,
+    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6e7c92"/></marker></defs>`,
+  ];
+  for (const r of relations) {
+    const g = edgeGeometry(byId.get(r.from), byId.get(r.to));
+    parts.push(`<path d="${g.d}" fill="none" stroke="#6e7c92" stroke-width="1.5" marker-end="url(#arrow)"/>`);
+    if (r.label) parts.push(`<text x="${g.label.x}" y="${g.label.y}" text-anchor="middle" fill="#7f91a6" font-size="10" paint-order="stroke" stroke="#091422" stroke-width="4" stroke-linejoin="round" ${font}>${esc(r.label)}</text>`);
+  }
+  for (const m of graph.modules) {
+    const c = KIND_COLORS[m.kind];
+    parts.push(
+      `<g><rect x="${m.x}" y="${m.y}" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="10" fill="${c.fill}" stroke="#35506b" stroke-width="1.5"/>`,
+      `<circle cx="${m.x + 22}" cy="${m.y + 26}" r="6" fill="${c.dot}"/>`,
+      `<text x="${m.x + 38}" y="${m.y + 30}" fill="#e6edf5" font-size="13" font-weight="650" ${font}>${esc(m.label)}</text>`,
+      m.detail ? `<text x="${m.x + 38}" y="${m.y + 48}" fill="#8395a8" font-size="10" ${font}>${esc(m.detail)}</text>` : "",
+      `</g>`,
+    );
+  }
+  parts.push("</svg>");
+  return parts.filter(Boolean).join("\n");
+}
+
+export function fileNameFor(name) {
+  const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${slug || "graph"}.svg`;
+}
