@@ -1,0 +1,17 @@
+{
+  "name": "Blog platform",
+  "modules": [
+    { "id": "cdn", "label": "CDN", "kind": "boundary", "x": 40, "y": 210, "detail": "Static assets and cache" },
+    { "id": "web", "label": "Web app", "kind": "service", "x": 280, "y": 120, "detail": "Server-rendered pages" },
+    { "id": "api", "label": "Posts API", "kind": "service", "x": 280, "y": 300, "detail": "Create and edit posts" },
+    { "id": "db", "label": "SQLite", "kind": "store", "x": 520, "y": 210, "detail": "Posts and users" },
+    { "id": "mail", "label": "Newsletter", "kind": "external", "x": 520, "y": 380, "detail": "Sends new posts" }
+  ],
+  "relations": [
+    ["cdn", "web", "page requests", "request"],
+    ["cdn", "api", "api calls", "request"],
+    ["web", "db", "reads", "data"],
+    ["api", "db", "reads/writes", "data"],
+    ["api", "mail", "post published", "event"]
+  ]
+}
