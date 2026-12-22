@@ -1,17 +1,26 @@
 {
   "name": "atlasgraph",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "react": "latest",
-    "react-dom": "latest"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "description": "Interactive architecture graph: explore modules and relations, import your own graph as JSON, export SVG.",
+  "license": "MIT",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "jsdom": "^26.1.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1"
   }
 }
