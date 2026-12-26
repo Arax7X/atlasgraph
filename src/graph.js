@@ -123,6 +123,8 @@ export function parseGraph(input) {
     const kind = m.kind ?? "service";
     if (!KINDS.includes(kind)) throw new Error(`${where} has kind "${kind}"; use one of ${KINDS.join(", ")}.`);
     if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) throw new Error(`${where} needs numeric "x" and "y".`);
+    // Anything outside this would be off the canvas or make it unusably large.
+    if ([m.x, m.y].some((n) => n < 0 || n > 10000)) throw new Error(`${where}: "x" and "y" must be between 0 and 10000.`);
     return {
       id: m.id,
       label: String(m.label ?? m.id),
@@ -133,6 +135,7 @@ export function parseGraph(input) {
     };
   });
 
+  if (data.relations != null && !Array.isArray(data.relations)) throw new Error("\"relations\" must be a list.");
   const relations = (data.relations ?? []).map((r, i) => {
     const rel = Array.isArray(r) ? { from: r[0], to: r[1], label: r[2], type: r[3] } : r;
     const where = `Relation ${i + 1}`;
@@ -140,7 +143,7 @@ export function parseGraph(input) {
     if (!ids.has(rel?.to)) throw new Error(`${where} ends at unknown module "${rel?.to}".`);
     if (rel.from === rel.to) throw new Error(`${where} connects "${rel.from}" to itself.`);
     const type = rel.type ?? "request";
-    if (!(type in RELATION_TYPES)) throw new Error(`${where} has type "${type}"; use one of ${Object.keys(RELATION_TYPES).join(", ")}.`);
+    if (!Object.hasOwn(RELATION_TYPES, type)) throw new Error(`${where} has type "${type}"; use one of ${Object.keys(RELATION_TYPES).join(", ")}.`);
     return { from: rel.from, to: rel.to, label: String(rel.label ?? ""), type };
   });
 

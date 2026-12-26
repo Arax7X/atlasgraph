@@ -151,3 +151,13 @@ describe("examples", () => {
     expect(g.relations).toHaveLength(5);
   });
 });
+
+describe("parseGraph with bad input", () => {
+  const node = { id: "a", x: 0, y: 0 };
+  it("explains what is wrong instead of breaking the canvas", () => {
+    expect(() => parseGraph({ modules: [node], relations: {} })).toThrow('"relations" must be a list');
+    expect(() => parseGraph({ modules: [{ ...node, x: -500 }] })).toThrow("between 0 and 10000");
+    const two = [node, { id: "b", x: 300, y: 0 }];
+    expect(() => parseGraph({ modules: two, relations: [["a", "b", "", "toString"]] })).toThrow("has type");
+  });
+});
