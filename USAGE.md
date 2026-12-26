@@ -1,0 +1,53 @@
+# AtlasGraph
+
+Interactive architecture map for exploring how the parts of a system connect. Click a module to see what calls it and what it calls, filter by relation type, load your own graph from a JSON file and export the result as an SVG.
+
+**[Open the live demo](https://arax7x.github.io/atlasgraph/)**
+
+## Features
+
+- **Graph canvas:** modules are drawn as boundaries, services, stores or external systems. Lines are styled by type: solid for requests, dashed for data access, amber for events.
+- **Details panel:** shows incoming and outgoing connections for the selected module. Click one to jump to it.
+- **Relation filter:** show all relations, or only requests, data access or events.
+- **Zoom** from 50% to 200%.
+- **Export SVG:** saves a standalone SVG of what you're looking at, with no external CSS.
+- **Import JSON:** load your own graph. Mistakes come with a clear message, such as "Relation 2 ends at unknown module "db"".
+- **Modules view:** a table of every module with its connection counts.
+- **Keyboard:** Tab to a module, then press Enter to select it.
+
+## Graph file format
+
+```json
+{
+  "name": "Blog platform",
+  "modules": [
+    { "id": "web", "label": "Web app", "kind": "service", "x": 280, "y": 120, "detail": "Server-rendered pages" },
+    { "id": "db", "label": "SQLite", "kind": "store", "x": 520, "y": 210 }
+  ],
+  "relations": [
+    ["web", "db", "reads", "data"],
+    { "from": "web", "to": "db", "label": "writes", "type": "data" }
+  ]
+}
+```
+
+- `kind`: `boundary`, `service` (default), `store` or `external`
+- relation `type`: `request` (default), `data` or `event`
+- `x` and `y` are the top-left corner of the module. Each module is 160 × 68 and the canvas grows to fit.
+
+There's a full example in [`examples/blog.json`](examples/blog.json).
+
+## Development
+
+```bash
+npm install
+npm run dev     # local server
+npm test        # 43 tests: graph logic, portfolio loading and the full UI
+npm run build
+```
+
+The graph logic lives in `src/graph.js` and has no React dependency, so you can reuse it elsewhere. Every push to `main` runs the tests and deploys the demo to GitHub Pages.
+
+## License
+
+MIT
