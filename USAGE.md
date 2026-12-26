@@ -42,7 +42,7 @@ There's a full example in [`examples/blog.json`](examples/blog.json).
 ```bash
 npm install
 npm run dev     # local server
-npm test        # 43 tests: graph logic, portfolio loading and the full UI
+npm test
 npm run build
 ```
 
