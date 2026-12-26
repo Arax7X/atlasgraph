@@ -8,7 +8,7 @@ export const CATEGORIES = ["All", "Developer infrastructure", "System tools", "I
 export const fallbackProjects = [
   { name: "atlas-cron", category: "Developer infrastructure", stack: ["Rust", "CLI"], url: "https://github.com/Arax7X/atlas-cron" },
   { name: "atlas-chart", category: "Developer infrastructure", stack: ["Rust", "SVG"], url: "https://github.com/Arax7X/atlas-chart" },
-  { name: "dexter", category: "System tools", stack: ["JavaScript", "MV3"], url: "https://github.com/Arax7X/dexter" },
+  { name: "trawl", category: "System tools", stack: ["JavaScript", "MV3"], url: "https://github.com/Arax7X/trawl" },
   { name: "atlas-tabs", category: "System tools", stack: ["JavaScript", "Chrome"], url: "https://github.com/Arax7X/atlas-tabs" },
   { name: "atlasgraph", category: "Interfaces", stack: ["React", "Vite"], url: "https://github.com/Arax7X/atlasgraph" },
   { name: "sentinel-kit", category: "Defensive security", stack: ["Rust", "Linux"], url: "https://github.com/Arax7X/sentinel-kit" },
