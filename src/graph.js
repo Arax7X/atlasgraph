@@ -197,6 +197,27 @@ export function toMermaid(graph, relations = graph.relations) {
   ].join("\n") + "\n";
 }
 
+// One list of module ids per circle found, such as ["a", "b"] for a -> b -> a.
+export function findCycles(graph) {
+  const next = new Map(graph.modules.map((m) => [m.id, []]));
+  for (const r of graph.relations) next.get(r.from).push(r.to);
+  const state = new Map();
+  const path = [];
+  const cycles = [];
+  const visit = (id) => {
+    state.set(id, "open");
+    path.push(id);
+    for (const to of next.get(id)) {
+      if (state.get(to) === "open") cycles.push(path.slice(path.indexOf(to)));
+      else if (!state.has(to)) visit(to);
+    }
+    path.pop();
+    state.set(id, "done");
+  };
+  for (const m of graph.modules) if (!state.has(m.id)) visit(m.id);
+  return cycles;
+}
+
 export function fileNameFor(name) {
   const slug = String(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${slug || "graph"}.svg`;

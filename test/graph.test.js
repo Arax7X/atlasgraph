@@ -178,3 +178,12 @@ describe("toMermaid", () => {
     expect(text).toBe('flowchart LR\n  m0["A  x"]\n  m1["B"]\n  m0 -->|"calls"| m1\n');
   });
 });
+
+describe("findCycles", () => {
+  it("finds a circle and accepts a chain", () => {
+    const modules = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const chain = [{ from: "a", to: "b" }, { from: "b", to: "c" }];
+    expect(findCycles({ modules, relations: chain })).toEqual([]);
+    expect(findCycles({ modules, relations: [...chain, { from: "c", to: "a" }] })).toEqual([["a", "b", "c"]]);
+  });
+});
