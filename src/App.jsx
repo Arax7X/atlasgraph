@@ -13,6 +13,7 @@ import {
   relationsFor,
   sampleGraph,
   toStandaloneSvg,
+  toMermaid,
   viewBoxFor,
 } from "./graph.js";
 import { CATEGORIES, fallbackProjects, filterProjects, loadPortfolio } from "./portfolio.js";
@@ -266,6 +267,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
               <span className="zoom-level" aria-live="polite">{Math.round(zoom * 100)}%</span>
               <button className="icon-button" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom((z) => clampZoom(z + 0.25))}>+</button>
               <button className="export-button" onClick={() => download(fileNameFor(graph.name), toStandaloneSvg(graph, relations), "image/svg+xml")}>Export SVG</button>
+              <button className="export-button" onClick={() => download(fileNameFor(graph.name).replace(/svg$/, "mmd"), toMermaid(graph, relations), "text/plain")}>Export Mermaid</button>
             </div>
           )}
         </header>
