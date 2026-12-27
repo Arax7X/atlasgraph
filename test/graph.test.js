@@ -166,3 +166,7 @@ it("writes no control characters into the SVG", () => {
   const svg = toStandaloneSvg(parseGraph({ modules: [{ id: "a", label: "x\u0001y", x: 0, y: 0 }] }));
   expect(svg).toContain(">xy<");
 });
+
+it("turns accented names into plain file names", () => {
+  expect(fileNameFor("Café Señal")).toBe("cafe-senal.svg");
+});

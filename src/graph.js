@@ -186,6 +186,6 @@ export function toStandaloneSvg(graph, relations = graph.relations) {
 }
 
 export function fileNameFor(name) {
-  const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = String(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${slug || "graph"}.svg`;
 }
