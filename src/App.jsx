@@ -9,6 +9,7 @@ import {
   connectionsOf,
   edgeGeometry,
   fileNameFor,
+  findCycles,
   parseGraph,
   relationsFor,
   sampleGraph,
@@ -210,7 +211,8 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
       setType("all");
       setZoom(1);
       setView("overview");
-      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.`);
+      const circles = findCycles(next).length;
+      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.${circles ? ` Circular dependencies found: ${circles}.` : ""}`);
     } catch (error) {
       setMessage(`Couldn't load ${file.name}: ${error.message}`);
     }
