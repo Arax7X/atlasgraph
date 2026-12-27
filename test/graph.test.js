@@ -161,3 +161,8 @@ describe("parseGraph with bad input", () => {
     expect(() => parseGraph({ modules: two, relations: [["a", "b", "", "toString"]] })).toThrow("has type");
   });
 });
+
+it("writes no control characters into the SVG", () => {
+  const svg = toStandaloneSvg(parseGraph({ modules: [{ id: "a", label: "x\u0001y", x: 0, y: 0 }] }));
+  expect(svg).toContain(">xy<");
+});
