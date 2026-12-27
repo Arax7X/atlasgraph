@@ -185,6 +185,18 @@ export function toStandaloneSvg(graph, relations = graph.relations) {
   return parts.filter(Boolean).join("\n");
 }
 
+// Text that GitHub and many wikis draw as a diagram. Module ids are replaced, so
+// no id can break the syntax.
+export function toMermaid(graph, relations = graph.relations) {
+  const ids = new Map(graph.modules.map((m, i) => [m.id, `m${i}`]));
+  const clean = (text) => String(text).replace(/["|<>\r\n]+/g, " ").trim();
+  return [
+    "flowchart LR",
+    ...graph.modules.map((m) => `  ${ids.get(m.id)}["${clean(m.label)}"]`),
+    ...relations.map((r) => `  ${ids.get(r.from)} -->${r.label ? `|"${clean(r.label)}"|` : ""} ${ids.get(r.to)}`),
+  ].join("\n") + "\n";
+}
+
 export function fileNameFor(name) {
   const slug = String(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${slug || "graph"}.svg`;

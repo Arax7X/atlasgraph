@@ -1,3 +1,4 @@
+import { findCycles, toMermaid } from "../src/graph.js";
 import { describe, expect, it } from "vitest";
 import {
   CANVAS,
@@ -169,4 +170,11 @@ it("writes no control characters into the SVG", () => {
 
 it("turns accented names into plain file names", () => {
   expect(fileNameFor("Café Señal")).toBe("cafe-senal.svg");
+});
+
+describe("toMermaid", () => {
+  it("writes nodes and labelled arrows", () => {
+    const text = toMermaid({ modules: [{ id: "a", label: 'A "x"' }, { id: "b", label: "B" }], relations: [{ from: "a", to: "b", label: "calls" }] });
+    expect(text).toBe('flowchart LR\n  m0["A  x"]\n  m1["B"]\n  m0 -->|"calls"| m1\n');
+  });
 });
