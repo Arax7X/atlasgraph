@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   KINDS,
   NODE_HEIGHT,
@@ -7,7 +7,7 @@ import {
   canvasFor,
   clampZoom,
   connectionsOf,
-  edgeGeometry,
+  edgesFor,
   fileNameFor,
   findCycles,
   findOrphans,
@@ -41,7 +41,7 @@ function download(name, text, type) {
 }
 
 function Graph({ graph, relations, selected, onSelect, zoom }) {
-  const byId = useMemo(() => new Map(graph.modules.map((m) => [m.id, m])), [graph]);
+  const edges = edgesFor(graph, relations);
   const canvas = canvasFor(graph);
   const related = selected
     ? new Set(graph.relations.flatMap((r) => (r.from === selected || r.to === selected ? [r.from, r.to] : [])))
@@ -53,11 +53,11 @@ function Graph({ graph, relations, selected, onSelect, zoom }) {
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#6e7c92" />
         </marker>
       </defs>
-      {relations.map((r) => {
-        const g = edgeGeometry(byId.get(r.from), byId.get(r.to));
+      {relations.map((r, i) => {
+        const g = edges[i];
         const active = selected && (r.from === selected || r.to === selected);
         return (
-          <g key={`${r.from}-${r.to}-${r.label}`} className={`edge edge-${r.type}${active ? " edge-active" : ""}`} data-testid="edge">
+          <g key={JSON.stringify([r.from, r.to, i])} className={`edge edge-${r.type}${active ? " edge-active" : ""}`} data-testid="edge">
             <path d={g.d} markerEnd="url(#arrow)" />
             {r.label && <text x={g.label.x} y={g.label.y} textAnchor="middle" className="edge-label">{r.label}</text>}
           </g>
@@ -96,8 +96,8 @@ function Inspector({ graph, id, onClose, onSelect }) {
   const module = graph.modules.find((m) => m.id === id);
   if (!module) return null;
   const { incoming, outgoing } = connectionsOf(graph, id);
-  const row = (r, dir) => (
-    <li key={`${dir}-${r.other.id}-${r.label}`}>
+  const row = (r, dir, i) => (
+    <li key={`${dir}-${i}`}>
       <button onClick={() => onSelect(r.other.id)}>
         <span className="conn-dir">{dir === "in" ? "←" : "→"}</span> {r.other.label}
         {r.label && <em>{r.label}</em>}
@@ -119,8 +119,8 @@ function Inspector({ graph, id, onClose, onSelect }) {
       </dl>
       {incoming.length + outgoing.length > 0 && (
         <ul className="connections">
-          {incoming.map((r) => row(r, "in"))}
-          {outgoing.map((r) => row(r, "out"))}
+          {incoming.map((r, i) => row(r, "in", i))}
+          {outgoing.map((r, i) => row(r, "out", i))}
         </ul>
       )}
     </section>

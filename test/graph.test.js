@@ -195,3 +195,23 @@ describe("findOrphans", () => {
     expect(findOrphans({ modules, relations: [{ from: "a", to: "b" }] })).toEqual(["c"]);
   });
 });
+
+import { edgesFor } from "../src/graph.js";
+
+describe("relations between the same two modules", () => {
+  const modules = [{ id: "a", x: 0, y: 0 }, { id: "b", x: 300, y: 0 }, { id: "c", x: 0, y: 300 }];
+  const graph = { modules };
+
+  it("do not draw on top of each other, in either direction", () => {
+    for (const other of ["b", "c"]) {
+      const edges = edgesFor(graph, [{ from: "a", to: other }, { from: other, to: "a" }]);
+      const [first, second] = edges.map((e) => e.label);
+      expect(Math.abs(first.y - second.y)).toBeGreaterThanOrEqual(16);
+      expect(edges[0].d).not.toBe(edges[1].d);
+    }
+  });
+
+  it("leave a single relation where it was", () => {
+    expect(edgesFor(graph, [{ from: "a", to: "b" }])).toEqual([edgeGeometry(modules[0], modules[1])]);
+  });
+});

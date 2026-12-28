@@ -55,7 +55,7 @@ export function connectionsOf(graph, id) {
 }
 
 // Picks the facing sides of two nodes and returns a smooth curve between them.
-export function edgeGeometry(source, target) {
+export function edgeGeometry(source, target, shift = 0) {
   const sc = { x: source.x + NODE_WIDTH / 2, y: source.y + NODE_HEIGHT / 2 };
   const tc = { x: target.x + NODE_WIDTH / 2, y: target.y + NODE_HEIGHT / 2 };
   const dx = tc.x - sc.x;
@@ -63,18 +63,37 @@ export function edgeGeometry(source, target) {
   let start, end, d;
   if (Math.abs(dx) >= Math.abs(dy)) {
     const dir = Math.sign(dx) || 1;
-    start = { x: sc.x + (dir * NODE_WIDTH) / 2, y: sc.y };
-    end = { x: tc.x - (dir * NODE_WIDTH) / 2 - dir * 8, y: tc.y };
+    start = { x: sc.x + (dir * NODE_WIDTH) / 2, y: sc.y + shift };
+    end = { x: tc.x - (dir * NODE_WIDTH) / 2 - dir * 8, y: tc.y + shift };
     const mx = (start.x + end.x) / 2;
     d = `M ${start.x} ${start.y} C ${mx} ${start.y}, ${mx} ${end.y}, ${end.x} ${end.y}`;
   } else {
     const dir = Math.sign(dy) || 1;
-    start = { x: sc.x, y: sc.y + (dir * NODE_HEIGHT) / 2 };
-    end = { x: tc.x, y: tc.y - (dir * NODE_HEIGHT) / 2 - dir * 8 };
+    start = { x: sc.x + shift, y: sc.y + (dir * NODE_HEIGHT) / 2 };
+    end = { x: tc.x + shift, y: tc.y - (dir * NODE_HEIGHT) / 2 - dir * 8 };
     const my = (start.y + end.y) / 2;
     d = `M ${start.x} ${start.y} C ${start.x} ${my}, ${end.x} ${my}, ${end.x} ${end.y}`;
   }
-  return { d, start, end, label: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 8 } };
+  // Sideways lines already moved apart; for up-and-down lines the labels need it too.
+  const down = Math.abs(dx) < Math.abs(dy) ? shift : 0;
+  return { d, start, end, label: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 8 + down } };
+}
+
+// Geometry for each relation. Relations between the same two modules, in either
+// direction, are spread out so that neither line nor label hides another.
+export function edgesFor(graph, relations) {
+  const byId = new Map(graph.modules.map((m) => [m.id, m]));
+  const pair = (r) => JSON.stringify([r.from, r.to].sort());
+  const total = new Map();
+  for (const r of relations) total.set(pair(r), (total.get(pair(r)) ?? 0) + 1);
+  const placed = new Map();
+  return relations.map((r) => {
+    const key = pair(r);
+    const n = placed.get(key) ?? 0;
+    placed.set(key, n + 1);
+    const spread = Math.min(18, (NODE_HEIGHT - 16) / Math.max(1, total.get(key) - 1));
+    return edgeGeometry(byId.get(r.from), byId.get(r.to), (n - (total.get(key) - 1) / 2) * spread);
+  });
 }
 
 export const ZOOM_MIN = 0.5;
@@ -158,7 +177,6 @@ function esc(value) {
 // A self-contained SVG file (no external CSS) of the graph with the given relations.
 export function toStandaloneSvg(graph, relations = graph.relations) {
   const { width, height } = canvasFor(graph);
-  const byId = new Map(graph.modules.map((m) => [m.id, m]));
   const font = "font-family=\"Inter, -apple-system, Segoe UI, sans-serif\"";
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(graph.name)}">`,
@@ -166,8 +184,9 @@ export function toStandaloneSvg(graph, relations = graph.relations) {
     `<rect width="100%" height="100%" fill="#091422"/>`,
     `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6e7c92"/></marker></defs>`,
   ];
-  for (const r of relations) {
-    const g = edgeGeometry(byId.get(r.from), byId.get(r.to));
+  const edges = edgesFor(graph, relations);
+  for (const [i, r] of relations.entries()) {
+    const g = edges[i];
     parts.push(`<path d="${g.d}" fill="none" stroke="#6e7c92" stroke-width="1.5" marker-end="url(#arrow)"/>`);
     if (r.label) parts.push(`<text x="${g.label.x}" y="${g.label.y}" text-anchor="middle" fill="#7f91a6" font-size="10" paint-order="stroke" stroke="#091422" stroke-width="4" stroke-linejoin="round" ${font}>${esc(r.label)}</text>`);
   }
