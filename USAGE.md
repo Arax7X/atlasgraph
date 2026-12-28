@@ -55,3 +55,5 @@ MIT
 ## Mermaid and circles
 
 **Export Mermaid** saves the graph as text that GitHub can draw. Importing a graph also says how many circular dependencies were found.
+
+After an import, the message also counts modules that have no relations.

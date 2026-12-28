@@ -1,3 +1,4 @@
+import { findOrphans } from "../src/graph.js";
 import { findCycles, toMermaid } from "../src/graph.js";
 import { describe, expect, it } from "vitest";
 import {
@@ -185,5 +186,12 @@ describe("findCycles", () => {
     const chain = [{ from: "a", to: "b" }, { from: "b", to: "c" }];
     expect(findCycles({ modules, relations: chain })).toEqual([]);
     expect(findCycles({ modules, relations: [...chain, { from: "c", to: "a" }] })).toEqual([["a", "b", "c"]]);
+  });
+});
+
+describe("findOrphans", () => {
+  it("lists modules with no relations", () => {
+    const modules = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    expect(findOrphans({ modules, relations: [{ from: "a", to: "b" }] })).toEqual(["c"]);
   });
 });

@@ -10,6 +10,7 @@ import {
   edgeGeometry,
   fileNameFor,
   findCycles,
+  findOrphans,
   parseGraph,
   relationsFor,
   sampleGraph,
@@ -212,7 +213,8 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
       setZoom(1);
       setView("overview");
       const circles = findCycles(next).length;
-      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.${circles ? ` Circular dependencies found: ${circles}.` : ""}`);
+      const alone = findOrphans(next).length;
+      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.${circles ? ` Circular dependencies found: ${circles}.` : ""}${alone ? ` Unconnected modules: ${alone}.` : ""}`);
     } catch (error) {
       setMessage(`Couldn't load ${file.name}: ${error.message}`);
     }

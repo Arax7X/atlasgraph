@@ -197,6 +197,12 @@ export function toMermaid(graph, relations = graph.relations) {
   ].join("\n") + "\n";
 }
 
+// Modules that nothing connects to or from, often a forgotten relation or dead code.
+export function findOrphans(graph) {
+  const used = new Set(graph.relations.flatMap((r) => [r.from, r.to]));
+  return graph.modules.filter((m) => !used.has(m.id)).map((m) => m.id);
+}
+
 // One list of module ids per circle found, such as ["a", "b"] for a -> b -> a.
 export function findCycles(graph) {
   const next = new Map(graph.modules.map((m) => [m.id, []]));
