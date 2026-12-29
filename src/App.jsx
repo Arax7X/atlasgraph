@@ -12,6 +12,7 @@ import {
   fileNameFor,
   findCycles,
   findOrphans,
+  fitText,
   parseGraph,
   relationsFor,
   sampleGraph,
@@ -132,10 +133,11 @@ function Graph({ graph, relations, selected, onSelect, zoom, pan, onPan }) {
             aria-pressed={selected === m.id}
             aria-label={`${m.label}, ${m.kind}`}
           >
+            <title>{m.detail ? `${m.label}: ${m.detail}` : m.label}</title>
             <rect className={`node node-${m.kind}`} x={m.x} y={m.y} rx="10" width={NODE_WIDTH} height={NODE_HEIGHT} />
             <circle className={`node-dot ${m.kind}`} cx={m.x + 22} cy={m.y + 26} r="6" />
-            <text x={m.x + 38} y={m.y + 30} className="node-title">{m.label}</text>
-            <text x={m.x + 38} y={m.y + 48} className="node-detail">{m.detail}</text>
+            <text x={m.x + 38} y={m.y + 30} className="node-title">{fitText(m.label, 13)}</text>
+            <text x={m.x + 38} y={m.y + 48} className="node-detail">{fitText(m.detail, 10)}</text>
           </g>
         );
       })}

@@ -177,6 +177,30 @@ export function parseGraph(input) {
   return { name: String(data.name ?? "Imported graph"), modules, relations };
 }
 
+// Rough width of a character, as a share of the font size.
+function charWidth(c) {
+  if (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u.test(c)) return 1;
+  if (/[MW@%]/.test(c)) return 0.95;
+  if (/[ .,:;'!|ijlI()\[\]/-]/.test(c)) return 0.33;
+  if (/\p{Lu}/u.test(c)) return 0.7;
+  return 0.57;
+}
+
+// Shortens text with an ellipsis so that it stays inside its module box.
+export function fitText(text, fontSize) {
+  const room = (NODE_WIDTH - 44) / fontSize;
+  const chars = Array.from(text);
+  if (chars.reduce((sum, c) => sum + charWidth(c), 0) <= room) return text;
+  let used = charWidth("…") + 0.4;
+  let kept = "";
+  for (const c of chars) {
+    used += charWidth(c);
+    if (used > room) break;
+    kept += c;
+  }
+  return `${kept.trimEnd()}…`;
+}
+
 function esc(value) {
   // XML does not allow most control characters, even escaped.
   return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -201,10 +225,10 @@ export function toStandaloneSvg(graph, relations = graph.relations) {
   for (const m of graph.modules) {
     const c = KIND_COLORS[m.kind];
     parts.push(
-      `<g><rect x="${m.x}" y="${m.y}" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="10" fill="${c.fill}" stroke="#35506b" stroke-width="1.5"/>`,
+      `<g><title>${esc(m.detail ? `${m.label}: ${m.detail}` : m.label)}</title><rect x="${m.x}" y="${m.y}" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="10" fill="${c.fill}" stroke="#35506b" stroke-width="1.5"/>`,
       `<circle cx="${m.x + 22}" cy="${m.y + 26}" r="6" fill="${c.dot}"/>`,
-      `<text x="${m.x + 38}" y="${m.y + 30}" fill="#e6edf5" font-size="13" font-weight="650" ${font}>${esc(m.label)}</text>`,
-      m.detail ? `<text x="${m.x + 38}" y="${m.y + 48}" fill="#8395a8" font-size="10" ${font}>${esc(m.detail)}</text>` : "",
+      `<text x="${m.x + 38}" y="${m.y + 30}" fill="#e6edf5" font-size="13" font-weight="650" ${font}>${esc(fitText(m.label, 13))}</text>`,
+      m.detail ? `<text x="${m.x + 38}" y="${m.y + 48}" fill="#8395a8" font-size="10" ${font}>${esc(fitText(m.detail, 10))}</text>` : "",
       `</g>`,
     );
   }

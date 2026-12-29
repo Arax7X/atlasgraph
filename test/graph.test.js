@@ -6,6 +6,7 @@ import {
   NODE_HEIGHT,
   NODE_WIDTH,
   canvasFor,
+  fitText,
   clampPan,
   clampZoom,
   connectionsOf,
@@ -232,5 +233,23 @@ describe("moving a zoomed view", () => {
     expect(clampPan({ x: 999, y: -999 }, 2, CANVAS)).toEqual({ x: 180, y: -130 });
     expect(clampPan({ x: 50, y: 50 }, 1, CANVAS)).toEqual({ x: 0, y: 0 });
     expect(viewBoxFor(2, CANVAS, { x: 999, y: 999 })).toBe("360 260 360 260");
+  });
+});
+
+describe("long names", () => {
+  it("leaves the sample text whole and shortens what would leave the box", () => {
+    for (const m of sampleGraph.modules) {
+      expect(fitText(m.label, 13)).toBe(m.label);
+      expect(fitText(m.detail, 10)).toBe(m.detail);
+    }
+    expect(fitText("Customer Notification Dispatcher", 13)).toMatch(/^Customer.{3,12}…$/);
+    expect(fitText("注".repeat(20), 13).length).toBeLessThanOrEqual(9);
+  });
+
+  it("keeps the full name as a tooltip in the exported SVG", () => {
+    const graph = parseGraph({ modules: [{ id: "a", label: "Customer Notification Dispatcher", x: 0, y: 0 }] });
+    const svg = toStandaloneSvg(graph);
+    expect(svg).toContain("<title>Customer Notification Dispatcher</title>");
+    expect(svg).toContain("…</text>");
   });
 });
