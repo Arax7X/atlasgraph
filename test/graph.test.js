@@ -215,3 +215,13 @@ describe("relations between the same two modules", () => {
     expect(edgesFor(graph, [{ from: "a", to: "b" }])).toEqual([edgeGeometry(modules[0], modules[1])]);
   });
 });
+
+describe("circles with several relations", () => {
+  it("counts a circle once when a module has two relations back", () => {
+    const graph = parseGraph({
+      modules: [{ id: "a", x: 0, y: 0 }, { id: "b", x: 300, y: 0 }],
+      relations: [["a", "b"], ["b", "a", "replies"], ["b", "a", "notifies", "event"]],
+    });
+    expect(findCycles(graph)).toEqual([["a", "b"]]);
+  });
+});

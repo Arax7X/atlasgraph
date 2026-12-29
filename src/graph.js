@@ -224,8 +224,9 @@ export function findOrphans(graph) {
 
 // One list of module ids per circle found, such as ["a", "b"] for a -> b -> a.
 export function findCycles(graph) {
-  const next = new Map(graph.modules.map((m) => [m.id, []]));
-  for (const r of graph.relations) next.get(r.from).push(r.to);
+  // A set, so that two relations between the same modules do not count a circle twice.
+  const next = new Map(graph.modules.map((m) => [m.id, new Set()]));
+  for (const r of graph.relations) next.get(r.from).add(r.to);
   const state = new Map();
   const path = [];
   const cycles = [];
