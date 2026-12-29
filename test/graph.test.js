@@ -1,3 +1,4 @@
+import blog from "../examples/blog.json";
 import { findOrphans } from "../src/graph.js";
 import { findCycles, toMermaid } from "../src/graph.js";
 import { describe, expect, it } from "vitest";
@@ -238,7 +239,7 @@ describe("moving a zoomed view", () => {
 
 describe("long names", () => {
   it("leaves the sample text whole and shortens what would leave the box", () => {
-    for (const m of sampleGraph.modules) {
+    for (const m of [...sampleGraph.modules, ...blog.modules]) {
       expect(fitText(m.label, 13)).toBe(m.label);
       expect(fitText(m.detail, 10)).toBe(m.detail);
     }

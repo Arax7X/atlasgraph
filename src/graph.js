@@ -181,14 +181,15 @@ export function parseGraph(input) {
 function charWidth(c) {
   if (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u.test(c)) return 1;
   if (/[MW@%]/.test(c)) return 0.95;
-  if (/[ .,:;'!|ijlI()\[\]/-]/.test(c)) return 0.33;
+  if (/[ .,:;'!|ijlI()\[\]/-]/.test(c)) return 0.3;
+  if (/[frt]/.test(c)) return 0.4;
   if (/\p{Lu}/u.test(c)) return 0.7;
-  return 0.57;
+  return 0.56;
 }
 
 // Shortens text with an ellipsis so that it stays inside its module box.
 export function fitText(text, fontSize) {
-  const room = (NODE_WIDTH - 44) / fontSize;
+  const room = (NODE_WIDTH - 40) / fontSize;
   const chars = Array.from(text);
   if (chars.reduce((sum, c) => sum + charWidth(c), 0) <= room) return text;
   let used = charWidth("…") + 0.4;
