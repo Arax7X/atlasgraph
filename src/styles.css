@@ -49,6 +49,8 @@ header h1 { margin: 0; font-size: 21px; }
 .node-dot.service { fill: #61d6a8; }
 .node-dot.store { fill: #c89bf5; }
 .node-dot.external { fill: #f2bd62; }
+.canvas svg.movable { cursor: grab; touch-action: none; user-select: none; }
+.canvas svg.movable:active { cursor: grabbing; }
 .module { cursor: pointer; outline: none; }
 .module:focus-visible .node { stroke: #f2bd62; stroke-width: 2.5; }
 .module.dimmed { opacity: .45; }

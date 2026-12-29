@@ -9,7 +9,7 @@ Interactive architecture map for exploring how the parts of a system connect. Cl
 - **Graph canvas:** modules are drawn as boundaries, services, stores or external systems. Lines are styled by type: solid for requests, dashed for data access, amber for events.
 - **Details panel:** shows incoming and outgoing connections for the selected module. Click one to jump to it.
 - **Relation filter:** show all relations, or only requests, data access or events.
-- **Zoom** from 50% to 200%.
+- **Zoom** from 50% to 200%. When zoomed in, drag the canvas to move around, or use the arrow keys after selecting a module.
 - **Export SVG:** saves a standalone SVG of what you're looking at, with no external CSS.
 - **Import JSON:** load your own graph. Mistakes come with a clear message, such as "Relation 2 ends at unknown module "db"".
 - **Modules view:** a table of every module with its connection counts.

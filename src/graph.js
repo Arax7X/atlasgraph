@@ -103,12 +103,20 @@ export function clampZoom(zoom) {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 100) / 100));
 }
 
-// Zooms around the centre of the canvas.
-export function viewBoxFor(zoom, canvas = CANVAS) {
+// How far the view can be moved from the centre before it leaves the canvas.
+export function clampPan(pan, zoom, canvas = CANVAS) {
+  const limit = (size) => Math.max(0, (size - size / zoom) / 2);
+  const within = (n, max) => Math.min(max, Math.max(-max, n));
+  return { x: within(pan.x, limit(canvas.width)), y: within(pan.y, limit(canvas.height)) };
+}
+
+// Zooms around the centre of the canvas, then moves by pan.
+export function viewBoxFor(zoom, canvas = CANVAS, pan = { x: 0, y: 0 }) {
   const w = canvas.width / zoom;
   const h = canvas.height / zoom;
-  const x = (canvas.width - w) / 2;
-  const y = (canvas.height - h) / 2;
+  const moved = clampPan(pan, zoom, canvas);
+  const x = (canvas.width - w) / 2 + moved.x;
+  const y = (canvas.height - h) / 2 + moved.y;
   return [x, y, w, h].map((n) => Math.round(n * 100) / 100).join(" ");
 }
 

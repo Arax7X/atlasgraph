@@ -129,3 +129,18 @@ describe("App", () => {
     expect(screen.queryByText("Showing the offline project list.")).toBeNull();
   });
 });
+
+describe("moving around", () => {
+  it("moves a zoomed view with the arrow keys and centres it again when zoomed out", async () => {
+    const { user } = setup();
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    for (let i = 0; i < 4; i++) await user.click(zoomIn);
+    expect(graph().getAttribute("viewBox")).toBe("180 130 360 260");
+    within(graph()).getByRole("button", { name: /^Redis/ }).focus();
+    await user.keyboard("{ArrowRight}{ArrowDown}");
+    expect(graph().getAttribute("viewBox")).toBe("240 190 360 260");
+    const zoomOut = screen.getByRole("button", { name: "Zoom out" });
+    for (let i = 0; i < 4; i++) await user.click(zoomOut);
+    expect(graph().getAttribute("viewBox")).toBe("0 0 720 520");
+  });
+});

@@ -5,6 +5,7 @@ import {
   NODE_WIDTH,
   RELATION_TYPES,
   canvasFor,
+  clampPan,
   clampZoom,
   connectionsOf,
   edgesFor,
@@ -40,14 +41,64 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function Graph({ graph, relations, selected, onSelect, zoom }) {
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+function Graph({ graph, relations, selected, onSelect, zoom, pan, onPan }) {
+  const drag = useRef(null);
+  const dragged = useRef(false);
   const edges = edgesFor(graph, relations);
   const canvas = canvasFor(graph);
   const related = selected
     ? new Set(graph.relations.flatMap((r) => (r.from === selected || r.to === selected ? [r.from, r.to] : [])))
     : null;
+  // Dragging or the arrow keys move a zoomed view, so no part of the graph is out of reach.
+  const startDrag = (e) => {
+    dragged.current = false;
+    if (e.button !== 0 || zoom <= 1) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    // Canvas units per screen pixel; the drawing is scaled to fit the element.
+    const scale = Math.max(canvas.width / zoom / box.width, canvas.height / zoom / box.height) || 1;
+    drag.current = { x: e.clientX, y: e.clientY, pan: clampPan(pan, zoom, canvas), scale };
+  };
+  const moveDrag = (e) => {
+    const from = drag.current;
+    if (!from) return;
+    if (!(e.buttons & 1)) return endDrag();
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    // A small wobble during a click is not a drag.
+    if (!dragged.current && Math.hypot(dx, dy) < 5) return;
+    if (!dragged.current) e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragged.current = true;
+    onPan(clampPan({ x: from.pan.x - dx * from.scale, y: from.pan.y - dy * from.scale }, zoom, canvas));
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+  const arrow = (e) => {
+    const step = ARROWS[e.key];
+    if (!step || zoom <= 1) return;
+    e.preventDefault();
+    const at = clampPan(pan, zoom, canvas);
+    onPan(clampPan({ x: at.x + step[0] * 60, y: at.y + step[1] * 60 }, zoom, canvas));
+  };
   return (
-    <svg viewBox={viewBoxFor(zoom, canvas)} role="group" aria-label={`${graph.name} architecture graph`}>
+    <svg
+      viewBox={viewBoxFor(zoom, canvas, pan)}
+      role="group"
+      aria-label={`${graph.name} architecture graph`}
+      className={zoom > 1 ? "movable" : undefined}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onKeyDown={arrow}
+      onClickCapture={(e) => {
+        // Letting go after a drag must not also select the module under the pointer.
+        if (dragged.current) e.stopPropagation();
+        dragged.current = false;
+      }}
+    >
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#6e7c92" />
@@ -183,6 +234,13 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
   const [type, setType] = useState("all");
   const [view, setView] = useState("overview");
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Zooming out keeps the view inside the canvas.
+  const changeZoom = (step) => {
+    const next = clampZoom(zoom + step);
+    setZoom(next);
+    setPan(clampPan(pan, next, canvasFor(graph)));
+  };
   const [message, setMessage] = useState("");
   const [portfolio, setPortfolio] = useState({ projects: fallbackProjects, live: false });
   const fileInput = useRef(null);
@@ -211,6 +269,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
       setSelected(next.modules[0].id);
       setType("all");
       setZoom(1);
+      setPan({ x: 0, y: 0 });
       setView("overview");
       const circles = findCycles(next).length;
       const alone = findOrphans(next).length;
@@ -252,7 +311,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
               <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={importFile} data-testid="file-input" />
               <button className="side-button" onClick={() => fileInput.current?.click()}>Import JSON</button>
               {graph !== sampleGraph && (
-                <button className="side-button" onClick={() => { setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setMessage("Back to the sample graph."); }}>Load sample</button>
+                <button className="side-button" onClick={() => { setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setPan({ x: 0, y: 0 }); setMessage("Back to the sample graph."); }}>Load sample</button>
               )}
             </section>
           </>
@@ -267,9 +326,9 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
           </div>
           {view === "overview" && (
             <div className="actions">
-              <button className="icon-button" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => setZoom((z) => clampZoom(z - 0.25))}>−</button>
+              <button className="icon-button" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => changeZoom(-0.25)}>−</button>
               <span className="zoom-level" aria-live="polite">{Math.round(zoom * 100)}%</span>
-              <button className="icon-button" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom((z) => clampZoom(z + 0.25))}>+</button>
+              <button className="icon-button" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => changeZoom(0.25)}>+</button>
               <button className="export-button" onClick={() => download(fileNameFor(graph.name), toStandaloneSvg(graph, relations), "image/svg+xml")}>Export SVG</button>
               <button className="export-button" onClick={() => download(fileNameFor(graph.name).replace(/svg$/, "mmd"), toMermaid(graph, relations), "text/plain")}>Export Mermaid</button>
             </div>
@@ -281,7 +340,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
         <div className={view === "overview" ? "canvas" : "canvas page-canvas"}>
           {view === "overview" && (
             <>
-              <Graph graph={graph} relations={relations} selected={selected} onSelect={select} zoom={zoom} />
+              <Graph graph={graph} relations={relations} selected={selected} onSelect={select} zoom={zoom} pan={pan} onPan={setPan} />
               {inspectorOpen && <Inspector graph={graph} id={selected} onClose={() => setInspectorOpen(false)} onSelect={select} />}
             </>
           )}

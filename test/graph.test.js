@@ -6,6 +6,7 @@ import {
   NODE_HEIGHT,
   NODE_WIDTH,
   canvasFor,
+  clampPan,
   clampZoom,
   connectionsOf,
   edgeGeometry,
@@ -223,5 +224,13 @@ describe("circles with several relations", () => {
       relations: [["a", "b"], ["b", "a", "replies"], ["b", "a", "notifies", "event"]],
     });
     expect(findCycles(graph)).toEqual([["a", "b"]]);
+  });
+});
+
+describe("moving a zoomed view", () => {
+  it("stays inside the canvas and cannot move when everything fits", () => {
+    expect(clampPan({ x: 999, y: -999 }, 2, CANVAS)).toEqual({ x: 180, y: -130 });
+    expect(clampPan({ x: 50, y: 50 }, 1, CANVAS)).toEqual({ x: 0, y: 0 });
+    expect(viewBoxFor(2, CANVAS, { x: 999, y: 999 })).toBe("360 260 360 260");
   });
 });
