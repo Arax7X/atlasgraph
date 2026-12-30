@@ -8,6 +8,7 @@ import {
   clampPan,
   clampZoom,
   connectionsOf,
+  dependentsOf,
   describeCycles,
   edgesFor,
   fileNameFor,
@@ -150,6 +151,9 @@ function Inspector({ graph, id, onClose, onSelect }) {
   const module = graph.modules.find((m) => m.id === id);
   if (!module) return null;
   const { incoming, outgoing } = connectionsOf(graph, id);
+  const dependents = dependentsOf(graph, id);
+  // Direct callers are in the list of connections already.
+  const indirect = dependents.filter((d) => !incoming.some((r) => r.from === d)).map((d) => graph.modules.find((m) => m.id === d));
   const row = (r, dir, i) => (
     <li key={`${dir}-${i}`}>
       <button onClick={() => onSelect(r.other.id)}>
@@ -170,12 +174,23 @@ function Inspector({ graph, id, onClose, onSelect }) {
         <div><dt>Kind</dt><dd>{module.kind}</dd></div>
         <div><dt>Incoming</dt><dd>{incoming.length}</dd></div>
         <div><dt>Outgoing</dt><dd>{outgoing.length}</dd></div>
+        <div title="Modules that need this one through requests or data access, directly or through others"><dt>Depend on it</dt><dd>{dependents.length}</dd></div>
       </dl>
       {incoming.length + outgoing.length > 0 && (
         <ul className="connections">
           {incoming.map((r, i) => row(r, "in", i))}
           {outgoing.map((r, i) => row(r, "out", i))}
         </ul>
+      )}
+      {indirect.length > 0 && (
+        <>
+          <h3>Also depend on it indirectly</h3>
+          <ul className="connections">
+            {indirect.map((m) => (
+              <li key={m.id}><button onClick={() => onSelect(m.id)}>{m.label}</button></li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

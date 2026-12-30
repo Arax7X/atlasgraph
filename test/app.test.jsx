@@ -26,17 +26,17 @@ describe("App", () => {
   it("shows the selected module's connections and follows them", async () => {
     const { user } = setup();
     await user.click(within(graph()).getByRole("button", { name: /^Orders/ }));
-    expect(within(details()).getByRole("heading").textContent).toBe("Orders");
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("Orders");
     expect(within(details()).getByText("Outgoing").nextSibling.textContent).toBe("2");
     await user.click(within(details()).getByRole("button", { name: /Mailhook/ }));
-    expect(within(details()).getByRole("heading").textContent).toBe("Mailhook");
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("Mailhook");
   });
 
   it("selects a module with the keyboard", async () => {
     const { user } = setup();
     within(graph()).getByRole("button", { name: /^Redis/ }).focus();
     await user.keyboard("{Enter}");
-    expect(within(details()).getByRole("heading").textContent).toBe("Redis");
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("Redis");
   });
 
   it("closes the details panel and reopens it on the next selection", async () => {
@@ -44,7 +44,7 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: "Close details" }));
     expect(screen.queryByRole("region", { name: "Module details" })).toBeNull();
     await user.click(within(graph()).getByRole("button", { name: /^Catalog/ }));
-    expect(within(details()).getByRole("heading").textContent).toBe("Catalog");
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("Catalog");
   });
 
   it("filters relations by type", async () => {
@@ -117,7 +117,7 @@ describe("App", () => {
     const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(sampleGraph.modules.length + 1);
     await user.click(screen.getByRole("button", { name: "Postgres" }));
-    expect(within(details()).getByRole("heading").textContent).toBe("Postgres");
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("Postgres");
   });
 
   it("shows the portfolio and filters it by category", async () => {
@@ -160,5 +160,16 @@ describe("narrow screens", () => {
     const narrow = css.slice(css.indexOf("@media (max-width: 900px)"));
     expect(narrow).toContain("body { min-width: 0; }");
     expect(narrow).toContain("main { grid-template-columns: minmax(0, 1fr);");
+  });
+});
+
+describe("what depends on a module", () => {
+  it("counts and names indirect dependents", async () => {
+    const { user } = setup();
+    await user.click(within(graph()).getByRole("button", { name: /^Redis/ }));
+    expect(within(details()).getByText("Depend on it").nextSibling.textContent).toBe("2");
+    await user.click(within(details()).getByRole("button", { name: "API Gateway" }));
+    expect(within(details()).getByRole("heading", { level: 2 }).textContent).toBe("API Gateway");
+    expect(within(details()).getByText("Depend on it").nextSibling.textContent).toBe("0");
   });
 });

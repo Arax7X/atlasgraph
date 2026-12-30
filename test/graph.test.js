@@ -18,6 +18,7 @@ import {
   sampleGraph,
   toStandaloneSvg,
   viewBoxFor,
+  dependentsOf,
 } from "../src/graph.js";
 
 describe("relationsFor", () => {
@@ -283,5 +284,21 @@ describe("describeCycles", () => {
     const modules = ["a", "b"].map((id) => ({ id, label: id.toUpperCase() }));
     const text = describeCycles({ modules }, Array(5).fill(["a", "b"]));
     expect(text).toBe("A → B → A; A → B → A; A → B → A; and 2 more");
+  });
+});
+
+describe("dependentsOf", () => {
+  const graph = parseGraph({
+    modules: ["web", "api", "db", "worker"].map((id) => ({ id })),
+    relations: [["web", "api"], ["api", "db", "reads", "data"], ["db", "api", "notifies", "event"], ["worker", "web", "done", "event"]],
+  });
+
+  it("follows requests and data access back to everything that needs a module", () => {
+    expect(dependentsOf(graph, "db")).toEqual(["api", "web"]);
+  });
+  it("leaves out events and copes with circles", () => {
+    expect(dependentsOf(graph, "web")).toEqual([]);
+    const circle = parseGraph({ modules: [{ id: "a" }, { id: "b" }], relations: [["a", "b"], ["b", "a"]] });
+    expect(dependentsOf(circle, "a")).toEqual(["b"]);
   });
 });

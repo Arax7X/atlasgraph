@@ -54,6 +54,24 @@ export function connectionsOf(graph, id) {
   return { incoming, outgoing };
 }
 
+// Every module that needs this one, directly or through others, nearest first:
+// what can break when it fails. Events are left out, because a publisher does
+// not wait for who listens.
+export function dependentsOf(graph, id) {
+  const callers = new Map(graph.modules.map((m) => [m.id, []]));
+  for (const r of graph.relations) if (r.type !== "event") callers.get(r.to).push(r.from);
+  const seen = new Set([id]);
+  const queue = [id];
+  for (const current of queue) {
+    for (const from of callers.get(current) ?? []) {
+      if (seen.has(from)) continue;
+      seen.add(from);
+      queue.push(from);
+    }
+  }
+  return queue.slice(1);
+}
+
 // Picks the facing sides of two nodes and returns a smooth curve between them.
 export function edgeGeometry(source, target, shift = 0) {
   const sc = { x: source.x + NODE_WIDTH / 2, y: source.y + NODE_HEIGHT / 2 };

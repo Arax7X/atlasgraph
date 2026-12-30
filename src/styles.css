@@ -63,7 +63,7 @@ header h1 { margin: 0; font-size: 21px; }
 .node-title { fill: #e6edf5; font-size: 13px; font-weight: 650; }
 .node-detail { fill: #8395a8; font-size: 10px; }
 
-.inspector { position: absolute; right: 24px; top: 24px; width: 220px; border: 1px solid #26384d; border-radius: 10px; background: rgba(11, 23, 38, 0.96); padding: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.24); }
+.inspector { position: absolute; right: 24px; top: 24px; width: 220px; border: 1px solid #26384d; border-radius: 10px; background: rgba(11, 23, 38, 0.96); padding: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.24); max-height: calc(100% - 48px); overflow-y: auto; }
 .inspector-heading { display: flex; justify-content: space-between; color: #7f91a6; font-size: 11px; }
 .inspector-heading button { border: 0; background: transparent; color: #71859a; font-size: 18px; cursor: pointer; }
 .inspector h2 { margin: 18px 0 6px; font-size: 16px; }
@@ -72,6 +72,7 @@ header h1 { margin: 0; font-size: 21px; }
 .inspector dl div { display: flex; justify-content: space-between; border-top: 1px solid #1d2d40; padding: 9px 0; font-size: 12px; }
 .inspector dt { color: #8193a7; }
 .inspector dd { margin: 0; }
+.inspector h3 { margin: 14px 0 0; color: #8193a7; font-size: 11px; font-weight: 600; }
 .connections { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
 .connections button { width: 100%; text-align: left; border: 0; border-radius: 6px; background: #122136; color: #c9d6e4; padding: 6px 8px; font-size: 12px; cursor: pointer; }
 .connections em { display: block; color: #7f91a6; font-style: normal; font-size: 10px; margin-top: 2px; }
