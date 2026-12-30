@@ -33,6 +33,7 @@ Interactive architecture map for exploring how the parts of a system connect. Cl
 
 - `kind`: `boundary`, `service` (default), `store` or `external`
 - relation `type`: `request` (default), `data` or `event`
+- `x` and `y` are optional. Leave both out and the module is placed for you, to the right of what points at it.
 - `x` and `y` are the top-left corner of the module. Each module is 160 × 68 and the canvas grows to fit.
 
 There's a full example in [`examples/blog.json`](examples/blog.json).

@@ -98,7 +98,7 @@ describe("App", () => {
 
   it("explains why a bad file can't be imported", async () => {
     const { user } = setup();
-    const file = new File([JSON.stringify({ modules: [{ id: "a" }] })], "bad.json", { type: "application/json" });
+    const file = new File([JSON.stringify({ modules: [{ id: "a", y: 5 }] })], "bad.json", { type: "application/json" });
     await user.upload(screen.getByTestId("file-input"), file);
     expect(await screen.findByText(/Couldn't load bad.json: Module 1 needs numeric "x" and "y"/)).toBeTruthy();
     expect(within(graph()).getByRole("button", { name: /Postgres/ })).toBeTruthy();

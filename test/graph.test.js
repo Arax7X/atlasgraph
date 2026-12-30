@@ -112,12 +112,35 @@ describe("parseGraph", () => {
     ["no modules", { modules: [] }, /non-empty/],
     ["duplicate ids", { modules: [{ id: "a", x: 0, y: 0 }, { id: "a", x: 1, y: 1 }] }, /used twice/],
     ["bad kind", { modules: [{ id: "a", kind: "lambda", x: 0, y: 0 }] }, /kind "lambda"/],
-    ["missing position", { modules: [{ id: "a" }] }, /numeric "x" and "y"/],
+    ["half a position", { modules: [{ id: "a", x: 1 }] }, /numeric "x" and "y"/],
     ["unknown target", { ...valid, relations: [["web", "nope"]] }, /unknown module "nope"/],
     ["self loop", { ...valid, relations: [["web", "web"]] }, /to itself/],
     ["bad relation type", { ...valid, relations: [["web", "db", "x", "rpc"]] }, /type "rpc"/],
   ])("rejects %s", (_, input, message) => {
     expect(() => parseGraph(typeof input === "string" ? input : JSON.stringify(input))).toThrow(message);
+  });
+});
+
+describe("automatic positions", () => {
+  const at = (graph) => Object.fromEntries(graph.modules.map((m) => [m.id, [m.x, m.y]]));
+  const modules = (...ids) => ids.map((id) => ({ id }));
+
+  it("puts each module to the right of what points at it, without overlaps", () => {
+    const g = parseGraph({ modules: modules("db", "api", "web", "jobs"), relations: [["web", "api"], ["api", "db"], ["web", "jobs"], ["web", "db"]] });
+    const p = at(g);
+    expect([p.web[0], p.api[0], p.jobs[0], p.db[0]]).toEqual([40, 280, 280, 520]);
+    expect(Math.abs(p.api[1] - p.jobs[1])).toBeGreaterThanOrEqual(NODE_HEIGHT);
+  });
+
+  it("copes with circles", () => {
+    const g = parseGraph({ modules: modules("a", "b", "c"), relations: [["a", "b"], ["b", "c"], ["c", "a"]] });
+    expect(g.modules.map((m) => m.x)).toEqual([40, 280, 520]);
+  });
+
+  it("keeps given positions and puts the others below them", () => {
+    const g = parseGraph({ modules: [{ id: "a", x: 500, y: 300 }, { id: "b" }], relations: [["a", "b"]] });
+    expect(at(g).a).toEqual([500, 300]);
+    expect(at(g).b[1]).toBeGreaterThan(300 + NODE_HEIGHT);
   });
 });
 

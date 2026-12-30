@@ -127,6 +127,54 @@ export function canvasFor(graph) {
   return { width: Math.max(CANVAS.width, right), height: Math.max(CANVAS.height, bottom) };
 }
 
+// Gives a position to each module that has none: in columns from left to right,
+// each module to the right of the ones that point at it. Circles are cut where
+// they close. Placed modules stay put, and the others go below them.
+export function placeModules(modules, relations) {
+  const free = modules.filter((m) => m.x == null);
+  if (!free.length) return modules;
+  const freeIds = new Set(free.map((m) => m.id));
+  const next = new Map(free.map((m) => [m.id, new Set()]));
+  for (const r of relations) if (freeIds.has(r.from) && freeIds.has(r.to)) next.get(r.from).add(r.to);
+
+  const state = new Map();
+  const order = [];
+  const before = new Map(free.map((m) => [m.id, []]));
+  const visit = (id) => {
+    state.set(id, "open");
+    for (const to of next.get(id)) {
+      if (state.get(to) === "open") continue;
+      before.get(to).push(id);
+      if (!state.has(to)) visit(to);
+    }
+    state.set(id, "done");
+    order.unshift(id);
+  };
+  // Start where nothing points, so that the arrows run rightwards.
+  const targets = new Set([...next.values()].flatMap((set) => [...set]));
+  for (const m of [...free.filter((m) => !targets.has(m.id)), ...free]) if (!state.has(m.id)) visit(m.id);
+
+  const column = new Map();
+  for (const id of order) column.set(id, Math.max(0, ...before.get(id).map((from) => column.get(from) + 1)));
+  const columns = [];
+  for (const m of free) (columns[column.get(m.id)] ??= []).push(m.id);
+
+  // Sorting by where the callers are keeps most lines from crossing.
+  const row = new Map();
+  const tallest = Math.max(...columns.map((c) => c.length));
+  for (const ids of columns) {
+    const wanted = (id) => {
+      const rows = before.get(id).map((from) => row.get(from));
+      return rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : (tallest - 1) / 2;
+    };
+    ids.sort((a, b) => wanted(a) - wanted(b));
+    ids.forEach((id, i) => row.set(id, i + (tallest - ids.length) / 2));
+  }
+
+  const top = Math.max(0, ...modules.filter((m) => m.x != null).map((m) => m.y + NODE_HEIGHT)) + 40;
+  return modules.map((m) => (m.x != null ? m : { ...m, x: 40 + column.get(m.id) * 240, y: top + row.get(m.id) * 110 }));
+}
+
 // Validates a graph loaded from JSON. Throws an Error with a readable message.
 export function parseGraph(input) {
   let data = input;
@@ -149,9 +197,11 @@ export function parseGraph(input) {
     ids.add(m.id);
     const kind = m.kind ?? "service";
     if (!KINDS.includes(kind)) throw new Error(`${where} has kind "${kind}"; use one of ${KINDS.join(", ")}.`);
-    if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) throw new Error(`${where} needs numeric "x" and "y".`);
+    // A module with neither is placed automatically; only one of the two is a mistake.
+    const placed = m.x != null || m.y != null;
+    if (placed && (!Number.isFinite(m.x) || !Number.isFinite(m.y))) throw new Error(`${where} needs numeric "x" and "y".`);
     // Anything outside this would be off the canvas or make it unusably large.
-    if ([m.x, m.y].some((n) => n < 0 || n > 10000)) throw new Error(`${where}: "x" and "y" must be between 0 and 10000.`);
+    if (placed && [m.x, m.y].some((n) => n < 0 || n > 10000)) throw new Error(`${where}: "x" and "y" must be between 0 and 10000.`);
     return {
       id: m.id,
       label: String(m.label ?? m.id),
@@ -174,7 +224,7 @@ export function parseGraph(input) {
     return { from: rel.from, to: rel.to, label: String(rel.label ?? ""), type };
   });
 
-  return { name: String(data.name ?? "Imported graph"), modules, relations };
+  return { name: String(data.name ?? "Imported graph"), modules: placeModules(modules, relations), relations };
 }
 
 // Rough width of a character, as a share of the font size.
