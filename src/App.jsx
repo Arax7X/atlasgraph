@@ -8,6 +8,7 @@ import {
   clampPan,
   clampZoom,
   connectionsOf,
+  describeCycles,
   edgesFor,
   fileNameFor,
   findCycles,
@@ -273,9 +274,9 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
       setZoom(1);
       setPan({ x: 0, y: 0 });
       setView("overview");
-      const circles = findCycles(next).length;
+      const circles = findCycles(next);
       const alone = findOrphans(next).length;
-      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.${circles ? ` Circular dependencies found: ${circles}.` : ""}${alone ? ` Unconnected modules: ${alone}.` : ""}`);
+      setMessage(`Loaded ${next.name}: ${next.modules.length} modules, ${next.relations.length} relations.${circles.length ? ` Circular dependencies found: ${circles.length} (${describeCycles(next, circles)}).` : ""}${alone ? ` Unconnected modules: ${alone}.` : ""}`);
     } catch (error) {
       setMessage(`Couldn't load ${file.name}: ${error.message}`);
     }

@@ -1,6 +1,6 @@
 import blog from "../examples/blog.json";
 import { findOrphans } from "../src/graph.js";
-import { findCycles, toMermaid } from "../src/graph.js";
+import { describeCycles, findCycles, toMermaid } from "../src/graph.js";
 import { describe, expect, it } from "vitest";
 import {
   CANVAS,
@@ -275,5 +275,13 @@ describe("long names", () => {
     const svg = toStandaloneSvg(graph);
     expect(svg).toContain("<title>Customer Notification Dispatcher</title>");
     expect(svg).toContain("…</text>");
+  });
+});
+
+describe("describeCycles", () => {
+  it("shows three circles and counts the rest", () => {
+    const modules = ["a", "b"].map((id) => ({ id, label: id.toUpperCase() }));
+    const text = describeCycles({ modules }, Array(5).fill(["a", "b"]));
+    expect(text).toBe("A → B → A; A → B → A; A → B → A; and 2 more");
   });
 });

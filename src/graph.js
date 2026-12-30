@@ -327,6 +327,13 @@ export function findCycles(graph) {
   return cycles;
 }
 
+// Names the modules in the first few circles, such as "Orders → Payments → Orders".
+export function describeCycles(graph, cycles, shown = 3) {
+  const label = new Map(graph.modules.map((m) => [m.id, m.label]));
+  const text = cycles.slice(0, shown).map((ids) => [...ids, ids[0]].map((id) => label.get(id)).join(" → ")).join("; ");
+  return cycles.length > shown ? `${text}; and ${cycles.length - shown} more` : text;
+}
+
 export function fileNameFor(name) {
   const slug = String(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${slug || "graph"}.svg`;

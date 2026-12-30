@@ -96,6 +96,13 @@ describe("App", () => {
     expect(within(graph()).getByRole("button", { name: /Postgres/ })).toBeTruthy();
   });
 
+  it("names the modules in a circular dependency", async () => {
+    const { user } = setup();
+    const graphFile = { modules: [{ id: "a", label: "Orders" }, { id: "b", label: "Payments" }], relations: [["a", "b"], ["b", "a"]] };
+    await user.upload(screen.getByTestId("file-input"), new File([JSON.stringify(graphFile)], "c.json", { type: "application/json" }));
+    expect(await screen.findByText(/Circular dependencies found: 1 \(Orders → Payments → Orders\)\./)).toBeTruthy();
+  });
+
   it("explains why a bad file can't be imported", async () => {
     const { user } = setup();
     const file = new File([JSON.stringify({ modules: [{ id: "a", y: 5 }] })], "bad.json", { type: "application/json" });
