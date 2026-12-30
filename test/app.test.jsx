@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -142,5 +143,15 @@ describe("moving around", () => {
     const zoomOut = screen.getByRole("button", { name: "Zoom out" });
     for (let i = 0; i < 4; i++) await user.click(zoomOut);
     expect(graph().getAttribute("viewBox")).toBe("0 0 720 520");
+  });
+});
+
+describe("narrow screens", () => {
+  it("drops the fixed width and stacks the page", () => {
+    // jsdom does no layout, so this checks that the rules are still there.
+    const css = readFileSync("src/styles.css", "utf8");
+    const narrow = css.slice(css.indexOf("@media (max-width: 900px)"));
+    expect(narrow).toContain("body { min-width: 0; }");
+    expect(narrow).toContain("main { grid-template-columns: minmax(0, 1fr);");
   });
 });

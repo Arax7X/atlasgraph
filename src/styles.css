@@ -102,3 +102,24 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .project-card p { color: #8194a8; font-size: 12px; margin: 24px 0 12px; }
 .project-stack { display: inline-block; margin: 0 6px 6px 0; border-radius: 10px; color: #b8c7d7; background: #18283a; padding: 5px 8px; font-size: 11px; }
 .project-release { display: inline-block; border: 1px solid #2b8a62; border-radius: 10px; color: #72d4a9; margin-left: 6px; padding: 4px 8px; font-size: 10px; }
+
+/* Narrow screens: the menu goes on top and the details panel goes under the graph. */
+@media (max-width: 900px) {
+  body { min-width: 0; }
+  main { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .sidebar { border-right: 0; border-bottom: 1px solid #203149; padding: 12px; }
+  .brand { margin-bottom: 10px; }
+  nav { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  nav button { text-align: center; }
+  .filters { margin-top: 10px; padding-top: 10px; }
+  .legend { display: flex; flex-wrap: wrap; margin-top: 10px; }
+  header { height: auto; flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .actions { flex-wrap: wrap; }
+  .message { padding: 10px 12px; }
+  .canvas { height: auto; }
+  .canvas svg { display: block; width: 100%; height: auto; max-height: 70vh; }
+  .inspector { position: static; width: auto; margin: 0 12px 12px; }
+  .page-canvas { padding: 12px; overflow-x: auto; }
+  .project-grid { grid-template-columns: minmax(0, 1fr); }
+  .modules-table th, .modules-table td { padding: 8px 6px; }
+}
