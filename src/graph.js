@@ -327,7 +327,8 @@ export function findOrphans(graph) {
 export function findCycles(graph) {
   // A set, so that two relations between the same modules do not count a circle twice.
   const next = new Map(graph.modules.map((m) => [m.id, new Set()]));
-  for (const r of graph.relations) next.get(r.from).add(r.to);
+  // Events are left out here too: answering with one does not make the sender depend back.
+  for (const r of graph.relations) if (r.type !== "event") next.get(r.from).add(r.to);
   const state = new Map();
   const path = [];
   const cycles = [];

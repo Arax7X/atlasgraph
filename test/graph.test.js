@@ -243,6 +243,13 @@ describe("relations between the same two modules", () => {
   });
 });
 
+describe("circles closed by an event", () => {
+  it("are not circular dependencies", () => {
+    const graph = parseGraph({ modules: [{ id: "a" }, { id: "b" }], relations: [["a", "b"], ["b", "a", "done", "event"]] });
+    expect(findCycles(graph)).toEqual([]);
+  });
+});
+
 describe("circles with several relations", () => {
   it("counts a circle once when a module has two relations back", () => {
     const graph = parseGraph({
