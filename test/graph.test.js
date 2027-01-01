@@ -10,6 +10,8 @@ import {
   fitText,
   clampPan,
   clampZoom,
+  zoomMax,
+  zoomStep,
   connectionsOf,
   edgeGeometry,
   fileNameFor,
@@ -307,5 +309,24 @@ describe("dependentsOf", () => {
     expect(dependentsOf(graph, "web")).toEqual([]);
     const circle = parseGraph({ modules: [{ id: "a" }, { id: "b" }], relations: [["a", "b"], ["b", "a"]] });
     expect(dependentsOf(circle, "a")).toEqual(["b"]);
+  });
+});
+
+describe("zooming a large graph", () => {
+  it("allows enough to read it, and comes back the same way", () => {
+    expect(zoomMax(CANVAS)).toBe(2);
+    const max = zoomMax({ width: 7200, height: 520 });
+    expect(max).toBe(20);
+    let zoom = 1;
+    let clicks = 0;
+    while (zoom < max) {
+      zoom = zoomStep(zoom, 1, max);
+      clicks += 1;
+    }
+    expect(clicks).toBeLessThan(12);
+    while (zoom > 2) zoom = zoomStep(zoom, -1, max);
+    expect(zoom).toBe(2);
+    expect(zoomStep(2, -1, max)).toBe(1.75);
+    expect(zoomStep(2, 1, 2)).toBe(2);
   });
 });

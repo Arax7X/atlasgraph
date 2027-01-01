@@ -6,7 +6,6 @@ import {
   RELATION_TYPES,
   canvasFor,
   clampPan,
-  clampZoom,
   connectionsOf,
   dependentsOf,
   describeCycles,
@@ -21,6 +20,8 @@ import {
   toStandaloneSvg,
   toMermaid,
   viewBoxFor,
+  zoomMax,
+  zoomStep,
 } from "./graph.js";
 import { CATEGORIES, fallbackProjects, filterProjects, loadPortfolio } from "./portfolio.js";
 
@@ -254,8 +255,9 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   // Zooming out keeps the view inside the canvas.
-  const changeZoom = (step) => {
-    const next = clampZoom(zoom + step);
+  const maxZoom = zoomMax(canvasFor(graph));
+  const changeZoom = (direction) => {
+    const next = zoomStep(zoom, direction, maxZoom);
     setZoom(next);
     setPan(clampPan(pan, next, canvasFor(graph)));
   };
@@ -329,7 +331,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
               <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={importFile} data-testid="file-input" />
               <button className="side-button" onClick={() => fileInput.current?.click()}>Import JSON</button>
               {graph !== sampleGraph && (
-                <button className="side-button" onClick={() => { setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setPan({ x: 0, y: 0 }); setMessage("Back to the sample graph."); }}>Load sample</button>
+                <button className="side-button" onClick={() => { setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setZoom(1); setPan({ x: 0, y: 0 }); setMessage("Back to the sample graph."); }}>Load sample</button>
               )}
             </section>
           </>
@@ -344,9 +346,9 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
           </div>
           {view === "overview" && (
             <div className="actions">
-              <button className="icon-button" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => changeZoom(-0.25)}>−</button>
+              <button className="icon-button" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => changeZoom(-1)}>−</button>
               <span className="zoom-level" aria-live="polite">{Math.round(zoom * 100)}%</span>
-              <button className="icon-button" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => changeZoom(0.25)}>+</button>
+              <button className="icon-button" aria-label="Zoom in" disabled={zoom >= maxZoom} onClick={() => changeZoom(1)}>+</button>
               <button className="export-button" onClick={() => download(fileNameFor(graph.name), toStandaloneSvg(graph, relations), "image/svg+xml")}>Export SVG</button>
               <button className="export-button" onClick={() => download(fileNameFor(graph.name).replace(/svg$/, "mmd"), toMermaid(graph, relations), "text/plain")}>Export Mermaid</button>
             </div>

@@ -117,8 +117,21 @@ export function edgesFor(graph, relations) {
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 2;
 
-export function clampZoom(zoom) {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 100) / 100));
+export function clampZoom(zoom, max = ZOOM_MAX) {
+  return Math.min(max, Math.max(ZOOM_MIN, Math.round(zoom * 100) / 100));
+}
+
+// A large graph is drawn small to fit, so it may be zoomed further in: up to
+// twice the size at which a graph that fills the default canvas is drawn.
+export function zoomMax(canvas = CANVAS) {
+  return Math.ceil(Math.max(1, canvas.width / CANVAS.width, canvas.height / CANVAS.height) * ZOOM_MAX);
+}
+
+// The next zoom in or out: quarters up to 200%, then by half as much again,
+// so that a very large graph does not take a hundred clicks.
+export function zoomStep(zoom, direction, max = ZOOM_MAX) {
+  if (direction > 0) return clampZoom(zoom < ZOOM_MAX ? zoom + 0.25 : zoom * 1.5, max);
+  return clampZoom(zoom > ZOOM_MAX ? Math.max(ZOOM_MAX, zoom / 1.5) : zoom - 0.25, max);
 }
 
 // How far the view can be moved from the centre before it leaves the canvas.
