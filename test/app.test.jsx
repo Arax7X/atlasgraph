@@ -5,7 +5,10 @@ import userEvent from "@testing-library/user-event";
 import App from "../src/App.jsx";
 import { fallbackProjects, sampleGraph } from "./fixtures.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 const offline = async () => ({ projects: fallbackProjects, live: false });
 const setup = (props = {}) => {
@@ -178,5 +181,28 @@ describe("selecting an unconnected module", () => {
   it("does not dim the selected module itself", () => {
     setup({ initialGraph: { name: "G", relations: [], modules: [{ id: "a", label: "Alone", kind: "service", x: 0, y: 0, detail: "" }] } });
     expect(within(graph()).getByRole("button", { name: /^Alone/ }).getAttribute("class")).not.toContain("dimmed");
+  });
+});
+
+describe("reloading", () => {
+  const file = () => new File([JSON.stringify({ name: "Mine", modules: [{ id: "a", label: "Only one" }] })], "g.json", { type: "application/json" });
+
+  it("brings back the imported graph until the sample is loaded", async () => {
+    const { user, unmount } = setup();
+    await user.upload(screen.getByTestId("file-input"), file());
+    await screen.findByText("Architecture / Mine");
+    unmount();
+    const again = setup();
+    expect(screen.getByText("Architecture / Mine")).toBeTruthy();
+    await again.user.click(screen.getByRole("button", { name: "Load sample" }));
+    again.unmount();
+    setup();
+    expect(screen.getByText("Architecture / Atlas Commerce")).toBeTruthy();
+  });
+
+  it("ignores a saved graph it cannot read", () => {
+    window.localStorage.setItem("atlasgraph:graph", "{broken");
+    setup();
+    expect(screen.getByText("Architecture / Atlas Commerce")).toBeTruthy();
   });
 });

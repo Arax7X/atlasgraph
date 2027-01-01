@@ -246,9 +246,31 @@ function Portfolio({ portfolio }) {
   );
 }
 
-export default function App({ initialGraph = sampleGraph, portfolioLoader = loadPortfolio }) {
-  const [graph, setGraph] = useState(initialGraph);
-  const [selected, setSelected] = useState(initialGraph.modules[0]?.id ?? null);
+// The last imported graph stays in this browser, so a reload does not lose it.
+const SAVED = "atlasgraph:graph";
+
+function savedGraph() {
+  try {
+    const text = window.localStorage.getItem(SAVED);
+    return text ? parseGraph(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepGraph(graph) {
+  try {
+    if (graph) window.localStorage.setItem(SAVED, JSON.stringify(graph));
+    else window.localStorage.removeItem(SAVED);
+  } catch {
+    // Storage may be full or switched off; the graph still shows.
+  }
+}
+
+export default function App({ initialGraph, portfolioLoader = loadPortfolio }) {
+  const [first] = useState(() => initialGraph ?? savedGraph() ?? sampleGraph);
+  const [graph, setGraph] = useState(first);
+  const [selected, setSelected] = useState(first.modules[0]?.id ?? null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [type, setType] = useState("all");
   const [view, setView] = useState("overview");
@@ -286,6 +308,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
     try {
       const next = parseGraph(await readText(file));
       setGraph(next);
+      keepGraph(next);
       setSelected(next.modules[0].id);
       setType("all");
       setZoom(1);
@@ -331,7 +354,7 @@ export default function App({ initialGraph = sampleGraph, portfolioLoader = load
               <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={importFile} data-testid="file-input" />
               <button className="side-button" onClick={() => fileInput.current?.click()}>Import JSON</button>
               {graph !== sampleGraph && (
-                <button className="side-button" onClick={() => { setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setZoom(1); setPan({ x: 0, y: 0 }); setMessage("Back to the sample graph."); }}>Load sample</button>
+                <button className="side-button" onClick={() => { keepGraph(null); setGraph(sampleGraph); setSelected(sampleGraph.modules[0].id); setZoom(1); setPan({ x: 0, y: 0 }); setMessage("Back to the sample graph."); }}>Load sample</button>
               )}
             </section>
           </>

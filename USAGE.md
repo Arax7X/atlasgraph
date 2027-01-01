@@ -13,6 +13,7 @@ Interactive architecture map for exploring how the parts of a system connect. Cl
 - **Zoom** from 50% to 200%, and further for large graphs. When zoomed in, drag the canvas to move around, or use the arrow keys after selecting a module.
 - **Export SVG:** saves a standalone SVG of what you're looking at, with no external CSS.
 - **Import JSON:** load your own graph. Mistakes come with a clear message, such as "Relation 2 ends at unknown module "db"".
+- **Stays put:** an imported graph is kept in your browser and comes back after a reload, until you press **Load sample**.
 - **Modules view:** a table of every module with its connection counts.
 - **Keyboard:** Tab to a module, then press Enter to select it.
 
