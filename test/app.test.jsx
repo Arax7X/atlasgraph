@@ -173,3 +173,10 @@ describe("what depends on a module", () => {
     expect(within(details()).getByText("Depend on it").nextSibling.textContent).toBe("0");
   });
 });
+
+describe("selecting an unconnected module", () => {
+  it("does not dim the selected module itself", () => {
+    setup({ initialGraph: { name: "G", relations: [], modules: [{ id: "a", label: "Alone", kind: "service", x: 0, y: 0, detail: "" }] } });
+    expect(within(graph()).getByRole("button", { name: /^Alone/ }).getAttribute("class")).not.toContain("dimmed");
+  });
+});

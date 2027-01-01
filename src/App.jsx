@@ -53,7 +53,7 @@ function Graph({ graph, relations, selected, onSelect, zoom, pan, onPan }) {
   const edges = edgesFor(graph, relations);
   const canvas = canvasFor(graph);
   const related = selected
-    ? new Set(graph.relations.flatMap((r) => (r.from === selected || r.to === selected ? [r.from, r.to] : [])))
+    ? new Set([selected, ...graph.relations.flatMap((r) => (r.from === selected || r.to === selected ? [r.from, r.to] : []))])
     : null;
   // Dragging or the arrow keys move a zoomed view, so no part of the graph is out of reach.
   const startDrag = (e) => {
