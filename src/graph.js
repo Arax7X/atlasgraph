@@ -151,6 +151,14 @@ export function viewBoxFor(zoom, canvas = CANVAS, pan = { x: 0, y: 0 }) {
   return [x, y, w, h].map((n) => Math.round(n * 100) / 100).join(" ");
 }
 
+// The pan that shows a module: unchanged when all of it is in view already,
+// otherwise with the module in the middle.
+export function panTo(module, zoom, canvas = CANVAS, pan = { x: 0, y: 0 }) {
+  const [x, y, w, h] = viewBoxFor(zoom, canvas, pan).split(" ").map(Number);
+  if (module.x >= x && module.y >= y && module.x + NODE_WIDTH <= x + w && module.y + NODE_HEIGHT <= y + h) return pan;
+  return clampPan({ x: module.x + NODE_WIDTH / 2 - canvas.width / 2, y: module.y + NODE_HEIGHT / 2 - canvas.height / 2 }, zoom, canvas);
+}
+
 // Canvas size that fits every node, never smaller than the default.
 export function canvasFor(graph) {
   const right = Math.max(...graph.modules.map((m) => m.x + NODE_WIDTH)) + 40;

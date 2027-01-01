@@ -14,6 +14,7 @@ import {
   findCycles,
   findOrphans,
   fitText,
+  panTo,
   parseGraph,
   relationsFor,
   sampleGraph,
@@ -125,6 +126,11 @@ function Graph({ graph, relations, selected, onSelect, zoom, pan, onPan }) {
             key={m.id}
             className={`module${selected === m.id ? " selected" : ""}${dim ? " dimmed" : ""}`}
             onClick={() => onSelect(m.id)}
+            // Tabbing to a module outside a zoomed view brings it into sight. A
+            // press with the pointer is left alone, so the graph does not jump.
+            onFocus={() => {
+              if (zoom > 1 && !drag.current) onPan(panTo(m, zoom, canvas, pan));
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -296,6 +302,8 @@ export default function App({ initialGraph, portfolioLoader = loadPortfolio }) {
   const relations = relationsFor(graph, type);
 
   const select = (id) => {
+    const module = graph.modules.find((m) => m.id === id);
+    if (module && zoom > 1) setPan(panTo(module, zoom, canvasFor(graph), pan));
     setSelected(id);
     setInspectorOpen(true);
     setView("overview");

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../src/App.jsx";
 import { fallbackProjects, sampleGraph } from "./fixtures.js";
@@ -147,7 +147,8 @@ describe("moving around", () => {
     const zoomIn = screen.getByRole("button", { name: "Zoom in" });
     for (let i = 0; i < 4; i++) await user.click(zoomIn);
     expect(graph().getAttribute("viewBox")).toBe("180 130 360 260");
-    within(graph()).getByRole("button", { name: /^Redis/ }).focus();
+    // A module already in view: focusing one outside it moves the view there.
+    within(graph()).getByRole("button", { name: /^Catalog/ }).focus();
     await user.keyboard("{ArrowRight}{ArrowDown}");
     expect(graph().getAttribute("viewBox")).toBe("240 190 360 260");
     const zoomOut = screen.getByRole("button", { name: "Zoom out" });
@@ -204,5 +205,20 @@ describe("reloading", () => {
     window.localStorage.setItem("atlasgraph:graph", "{broken");
     setup();
     expect(screen.getByText("Architecture / Atlas Commerce")).toBeTruthy();
+  });
+});
+
+describe("keyboard in a zoomed graph", () => {
+  it("brings the focused module into view", async () => {
+    const modules = [
+      { id: "a", label: "Left", kind: "service", x: 0, y: 220, detail: "" },
+      { id: "b", label: "Right", kind: "service", x: 1800, y: 220, detail: "" },
+    ];
+    const { user } = setup({ initialGraph: { name: "Wide", modules, relations: [] } });
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    const right = within(graph()).getByRole("button", { name: /^Right/ });
+    act(() => right.focus());
+    const [x, , w] = graph().getAttribute("viewBox").split(" ").map(Number);
+    expect(x <= 1800 && x + w >= 1960).toBe(true);
   });
 });

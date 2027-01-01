@@ -10,7 +10,7 @@ Interactive architecture map for exploring how the parts of a system connect. Cl
 - **Details panel:** shows incoming and outgoing connections for the selected module. Click one to jump to it.
 - **What breaks if it fails:** the details panel counts every module that depends on the selected one, directly or through others, and names the indirect ones. Requests and data access count; events do not, because a publisher does not wait for who listens.
 - **Relation filter:** show all relations, or only requests, data access or events.
-- **Zoom** from 50% to 200%, and further for large graphs. When zoomed in, drag the canvas to move around, or use the arrow keys after selecting a module.
+- **Zoom** from 50% to 200%, and further for large graphs. When zoomed in, drag the canvas to move around, or use the arrow keys after selecting a module; tabbing to a module outside the view brings it into sight.
 - **Export SVG:** saves a standalone SVG of what you're looking at, with no external CSS.
 - **Import JSON:** load your own graph. Mistakes come with a clear message, such as "Relation 2 ends at unknown module "db"".
 - **Stays put:** an imported graph is kept in your browser and comes back after a reload, until you press **Load sample**.

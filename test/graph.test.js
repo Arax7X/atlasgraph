@@ -11,6 +11,7 @@ import {
   clampPan,
   clampZoom,
   zoomMax,
+  panTo,
   zoomStep,
   connectionsOf,
   edgeGeometry,
@@ -341,5 +342,17 @@ describe("relation types in exports", () => {
 
   it("dots data and event arrows in Mermaid", () => {
     expect(toMermaid(graph).split("\n").slice(3, 6)).toEqual(["  m0 --> m1", "  m0 -.-> m1", "  m0 -.-> m1"]);
+  });
+});
+
+describe("panTo", () => {
+  const canvas = { width: 2000, height: 520 };
+  it("leaves the view alone when the module is in it", () => {
+    const pan = { x: 10, y: 0 };
+    expect(panTo({ x: 940, y: 220 }, 4, canvas, pan)).toBe(pan);
+  });
+  it("centres a module that is out of view, without leaving the canvas", () => {
+    expect(panTo({ x: 1500, y: 220 }, 4, canvas)).toEqual({ x: 580, y: -6 });
+    expect(panTo({ x: 0, y: 0 }, 4, canvas)).toEqual({ x: -750, y: -195 });
   });
 });
