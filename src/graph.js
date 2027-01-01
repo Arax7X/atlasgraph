@@ -301,7 +301,9 @@ export function toStandaloneSvg(graph, relations = graph.relations) {
   const edges = edgesFor(graph, relations);
   for (const [i, r] of relations.entries()) {
     const g = edges[i];
-    parts.push(`<path d="${g.d}" fill="none" stroke="#6e7c92" stroke-width="1.5" marker-end="url(#arrow)"/>`);
+    // The same line styles as on screen, or the types cannot be told apart.
+    const line = r.type === "data" ? 'stroke="#6e7c92" stroke-dasharray="5 4"' : r.type === "event" ? 'stroke="#b38a45"' : 'stroke="#6e7c92"';
+    parts.push(`<path d="${g.d}" fill="none" ${line} stroke-width="1.5" marker-end="url(#arrow)"/>`);
     if (r.label) parts.push(`<text x="${g.label.x}" y="${g.label.y}" text-anchor="middle" fill="#7f91a6" font-size="10" paint-order="stroke" stroke="#091422" stroke-width="4" stroke-linejoin="round" ${font}>${esc(r.label)}</text>`);
   }
   for (const m of graph.modules) {
@@ -326,7 +328,8 @@ export function toMermaid(graph, relations = graph.relations) {
   return [
     "flowchart LR",
     ...graph.modules.map((m) => `  ${ids.get(m.id)}["${clean(m.label)}"]`),
-    ...relations.map((r) => `  ${ids.get(r.from)} -->${r.label ? `|"${clean(r.label)}"|` : ""} ${ids.get(r.to)}`),
+    // Data access and events are dotted, so they stand apart from requests.
+    ...relations.map((r) => `  ${ids.get(r.from)} ${r.type === "data" || r.type === "event" ? "-.->" : "-->"}${r.label ? `|"${clean(r.label)}"|` : ""} ${ids.get(r.to)}`),
   ].join("\n") + "\n";
 }
 

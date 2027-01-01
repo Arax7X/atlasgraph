@@ -56,6 +56,6 @@ MIT
 
 ## Mermaid and circles
 
-**Export Mermaid** saves the graph as text that GitHub can draw. Importing a graph also says how many circular dependencies were found and names the modules in the first three. Events do not close a circle.
+**Export Mermaid** saves the graph as text that GitHub can draw, with data access and events as dotted arrows. Importing a graph also says how many circular dependencies were found and names the modules in the first three. Events do not close a circle.
 
 After an import, the message also counts modules that have no relations.

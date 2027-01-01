@@ -330,3 +330,16 @@ describe("zooming a large graph", () => {
     expect(zoomStep(2, 1, 2)).toBe(2);
   });
 });
+
+describe("relation types in exports", () => {
+  const graph = parseGraph({ modules: [{ id: "a" }, { id: "b" }], relations: [["a", "b", "", "request"], ["a", "b", "", "data"], ["a", "b", "", "event"]] });
+
+  it("keeps the line styles in the SVG", () => {
+    const paths = [...new DOMParser().parseFromString(toStandaloneSvg(graph), "image/svg+xml").querySelectorAll("path[marker-end]")];
+    expect(paths.map((p) => [p.getAttribute("stroke"), p.getAttribute("stroke-dasharray")])).toEqual([["#6e7c92", null], ["#6e7c92", "5 4"], ["#b38a45", null]]);
+  });
+
+  it("dots data and event arrows in Mermaid", () => {
+    expect(toMermaid(graph).split("\n").slice(3, 6)).toEqual(["  m0 --> m1", "  m0 -.-> m1", "  m0 -.-> m1"]);
+  });
+});
