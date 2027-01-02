@@ -356,3 +356,10 @@ describe("panTo", () => {
     expect(panTo({ x: 0, y: 0 }, 4, canvas)).toEqual({ x: -750, y: -195 });
   });
 });
+
+describe("Mermaid export of blank names", () => {
+  it("never writes empty quotes, which Mermaid refuses", () => {
+    const text = toMermaid(parseGraph({ modules: [{ id: "api", label: "  " }, { id: "<>", label: "" }], relations: [["api", "<>", "|"]] }));
+    expect(text).toBe('flowchart LR\n  m0["api"]\n  m1["m1"]\n  m0 --> m1\n');
+  });
+});

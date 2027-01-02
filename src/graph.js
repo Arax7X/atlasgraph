@@ -335,9 +335,10 @@ export function toMermaid(graph, relations = graph.relations) {
   const clean = (text) => String(text).replace(/["|<>\r\n]+/g, " ").trim();
   return [
     "flowchart LR",
-    ...graph.modules.map((m) => `  ${ids.get(m.id)}["${clean(m.label)}"]`),
+    // Mermaid refuses a diagram with empty quotes, so a blank name falls back.
+    ...graph.modules.map((m) => `  ${ids.get(m.id)}["${clean(m.label) || clean(m.id) || ids.get(m.id)}"]`),
     // Data access and events are dotted, so they stand apart from requests.
-    ...relations.map((r) => `  ${ids.get(r.from)} ${r.type === "data" || r.type === "event" ? "-.->" : "-->"}${r.label ? `|"${clean(r.label)}"|` : ""} ${ids.get(r.to)}`),
+    ...relations.map((r) => `  ${ids.get(r.from)} ${r.type === "data" || r.type === "event" ? "-.->" : "-->"}${clean(r.label) ? `|"${clean(r.label)}"|` : ""} ${ids.get(r.to)}`),
   ].join("\n") + "\n";
 }
 
