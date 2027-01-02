@@ -188,6 +188,19 @@ describe("selecting an unconnected module", () => {
 describe("reloading", () => {
   const file = () => new File([JSON.stringify({ name: "Mine", modules: [{ id: "a", label: "Only one" }] })], "g.json", { type: "application/json" });
 
+  it("brings back a large graph whose modules were placed automatically", async () => {
+    // Fifty in a chain are laid out past the largest position a file may give.
+    const modules = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}` }));
+    const relations = modules.slice(1).map((m, i) => [`m${i}`, m.id]);
+    const chain = new File([JSON.stringify({ name: "Chain", modules, relations })], "chain.json", { type: "application/json" });
+    const { user, unmount } = setup();
+    await user.upload(screen.getByTestId("file-input"), chain);
+    await screen.findByText("Architecture / Chain");
+    unmount();
+    setup();
+    expect(screen.getByText("Architecture / Chain")).toBeTruthy();
+  });
+
   it("brings back the imported graph until the sample is loaded", async () => {
     const { user, unmount } = setup();
     await user.upload(screen.getByTestId("file-input"), file());

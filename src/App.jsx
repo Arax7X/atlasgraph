@@ -264,9 +264,11 @@ function savedGraph() {
   }
 }
 
-function keepGraph(graph) {
+// The file's own text is kept, not the parsed graph: automatic placement can put
+// a large graph further out than the positions a file is allowed to give.
+function keepGraph(text) {
   try {
-    if (graph) window.localStorage.setItem(SAVED, JSON.stringify(graph));
+    if (text) window.localStorage.setItem(SAVED, text);
     else window.localStorage.removeItem(SAVED);
   } catch {
     // Storage may be full or switched off; the graph still shows.
@@ -314,9 +316,10 @@ export default function App({ initialGraph, portfolioLoader = loadPortfolio }) {
     event.target.value = "";
     if (!file) return;
     try {
-      const next = parseGraph(await readText(file));
+      const text = await readText(file);
+      const next = parseGraph(text);
       setGraph(next);
-      keepGraph(next);
+      keepGraph(text);
       setSelected(next.modules[0].id);
       setType("all");
       setZoom(1);
